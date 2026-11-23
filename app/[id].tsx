@@ -11,7 +11,10 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { getPokemonAbilities } from "../service/pokemonAPI";
+import {
+  getPokemonAbilities,
+  getPokemonGlobalDescription,
+} from "../service/pokemonAPI";
 import { AbilityItem } from "../types/pokemon";
 
 export default function PokemonDetailWIPScreen() {
@@ -23,27 +26,29 @@ export default function PokemonDetailWIPScreen() {
 
   const [abilities, setAbilities] = useState<AbilityItem[]>([]);
   const [loadingAbilities, setLoadingAbilities] = useState<boolean>(true);
+  const [description, setDescription] = useState<string>("");
+  const [loadingDescription, setLoadingDescription] = useState<boolean>(true);
 
   useEffect(() => {
-    let isActive = true;
-
-    const loadAbilities = async () => {
+    const fetchDetails = async () => {
       if (!id) {
         setLoadingAbilities(false);
+        setLoadingDescription(false);
         return;
       }
+
       setLoadingAbilities(true);
-      const data = await getPokemonAbilities(id);
-      if (isActive) {
-        setAbilities(data);
-        setLoadingAbilities(false);
-      }
+      const abilityResult = await getPokemonAbilities(id);
+      setAbilities(abilityResult);
+      setLoadingAbilities(false);
+
+      setLoadingDescription(true);
+      const descriptionResult = await getPokemonGlobalDescription(id);
+      setDescription(descriptionResult);
+      setLoadingDescription(false);
     };
 
-    loadAbilities();
-    return () => {
-      isActive = false;
-    };
+    fetchDetails();
   }, [id]);
 
   const wipAlrt = (Actionname: string) => {
@@ -95,6 +100,15 @@ export default function PokemonDetailWIPScreen() {
         >
           <Ionicons name="volume-high-outline" size={18} color="#8d8d8c" />
         </TouchableOpacity>
+      </View>
+
+      <View style={styles.sectionCard}>
+        <Text style={styles.sectionTitle}>Pokédex Entry</Text>
+        {loadingDescription ? (
+          <ActivityIndicator size="small" color="#ff3b30" />
+        ) : (
+          <Text style={styles.descriptionText}>{description}</Text>
+        )}
       </View>
 
       <View style={styles.sectionCard}>
@@ -182,6 +196,11 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     color: "#1c1c1e",
     marginBottom: 10,
+  },
+  descriptionText: {
+    fontSize: 14,
+    lineHeight: 21,
+    color: "#333333",
   },
   abilitiesWrap: {
     flexDirection: "row",

@@ -47,3 +47,40 @@ export const getPokemonAbilities = async (
     return [];
   }
 };
+
+export const getPokemonGlobalDescription = async (
+  id: string,
+): Promise<string> => {
+  try {
+    const response = await fetch(
+      `https://pokeapi.co/api/v2/pokemon-species/${id}`,
+    );
+    if (!response.ok) {
+      return "No Pokédex description available.";
+    }
+
+    const species = await response.json();
+    let foundText = "No Pokédex description available.";
+
+    if (species.flavor_text_entries) {
+      for (let i = 0; i < species.flavor_text_entries.length; i++) {
+        const entry = species.flavor_text_entries[i];
+        if (entry.language && entry.language.name === "en") {
+          foundText = entry.flavor_text;
+          break;
+        }
+      }
+    }
+
+    const cleanedText = foundText
+      .replace(/\n/g, " ")
+      .replace(/\f/g, " ")
+      .replace(/\r/g, " ")
+      .trim();
+
+    return cleanedText;
+  } catch (error) {
+    console.error("Error fetching Pokémon description:", error);
+    return "No Pokédex description available.";
+  }
+};
