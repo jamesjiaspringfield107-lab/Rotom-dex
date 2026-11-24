@@ -58,50 +58,61 @@ export default function PokemonDetailWIPScreen() {
     );
   };
 
+  const formattedNumber = id ? `#${id.toString().padStart(3, "0")}` : "#???";
+
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <Image
-        style={styles.PokemonImg}
-        source={
-          imageUrl
-            ? { uri: imageUrl }
-            : require("../assets/images/Rotom_Error_WIP.jpg")
-        }
-      />
-      {name ? (
-        <Text style={styles.PokemonName}>{name}</Text>
-      ) : (
-        <Text style={styles.PokemonName}>Unknown Pokemon</Text>
-      )}
-      <Text style={styles.subtitle}>
-        {`Details for this Pokémon\n No.#${id ? id.toString().padStart(3, "0") : "???"}`}
-      </Text>
+      {/* Hero Header Card */}
+      <View style={styles.heroCard}>
+        <Text style={styles.dexBadge}>{formattedNumber}</Text>
 
-      <View style={styles.IconRow}>
-        <TouchableOpacity
-          style={styles.Icon}
-          onPress={() => wipAlrt("Favorite")}
-        >
-          <Ionicons name="heart-outline" size={18} color="#ff0000" />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.Icon}
-          onPress={() => wipAlrt("Collection")}
-        >
-          <Ionicons name="albums-outline" size={18} color="#e88903" />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.Icon}
-          onPress={() => wipAlrt("Pokemon Cry")}
-        >
-          <Ionicons name="volume-high-outline" size={18} color="#8d8d8c" />
-        </TouchableOpacity>
+        <Image
+          style={styles.PokemonImg}
+          source={
+            imageUrl
+              ? { uri: imageUrl }
+              : require("../assets/images/Rotom_Error_WIP.jpg")
+          }
+        />
+
+        {name ? (
+          <Text style={styles.PokemonName}>{name}</Text>
+        ) : (
+          <Text style={styles.PokemonName}>Unknown Pokemon</Text>
+        )}
+
+        <View style={styles.IconRow}>
+          <TouchableOpacity
+            style={styles.actionBtn}
+            onPress={() => wipAlrt("Favorite")}
+          >
+            <Ionicons name="heart-outline" size={18} color="#ff3b30" />
+            <Text style={styles.actionLabel}>Favorite</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionBtn}
+            onPress={() => wipAlrt("Collection")}
+          >
+            <Ionicons name="albums-outline" size={18} color="#e88903" />
+            <Text style={styles.actionLabel}>Collection</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionBtn}
+            onPress={() => wipAlrt("Pokemon Cry")}
+          >
+            <Ionicons name="volume-high-outline" size={18} color="#3a3a3c" />
+            <Text style={styles.actionLabel}>Cry</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
+      {/* Pokédex Entry Card */}
       <View style={styles.sectionCard}>
         <Text style={styles.sectionTitle}>Pokédex Entry</Text>
         {loadingDescription ? (
@@ -111,6 +122,7 @@ export default function PokemonDetailWIPScreen() {
         )}
       </View>
 
+      {/* Abilities Card */}
       <View style={styles.sectionCard}>
         <Text style={styles.sectionTitle}>Abilities</Text>
         {loadingAbilities ? (
@@ -143,53 +155,76 @@ export default function PokemonDetailWIPScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#ffffff",
-    paddingHorizontal: 20,
+    backgroundColor: "#f4f4f8",
   },
   content: {
-    flexGrow: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingVertical: 32,
+    padding: 16,
+    paddingBottom: 36,
+    gap: 14,
   },
-  subtitle: {
-    fontSize: 15,
-    color: "#111112",
-    textAlign: "center",
-    lineHeight: 22,
+  heroCard: {
+    width: "100%",
+    backgroundColor: "#ffffff",
+    borderRadius: 20,
+    padding: 20,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#e5e5ea",
+  },
+  dexBadge: {
+    alignSelf: "flex-end",
+    fontSize: 13,
     fontWeight: "bold",
-    alignSelf: "center",
+    color: "#3a3a3c",
+    backgroundColor: "#ececef",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
   PokemonImg: {
-    height: 140,
-    width: 140,
-    alignSelf: "center",
+    height: 150,
+    width: 150,
+    marginTop: 6,
   },
   PokemonName: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: "bold",
     textTransform: "capitalize",
-    marginBottom: 8,
-    alignSelf: "center",
-  },
-  Icon: {
-    padding: 10,
-    borderRadius: 8,
-    backgroundColor: "#ececed",
+    color: "#1c1c1e",
+    marginTop: 10,
   },
   IconRow: {
     flexDirection: "row",
     justifyContent: "space-between",
+    width: "100%",
+    marginTop: 16,
+    gap: 8,
+  },
+  actionBtn: {
+    flex: 1,
+    flexDirection: "row",
     alignItems: "center",
-    marginTop: 10,
-    gap: 10,
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    backgroundColor: "#f2f2f7",
+    borderWidth: 1,
+    borderColor: "#e5e5ea",
+  },
+  actionLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#1c1c1e",
   },
   sectionCard: {
     width: "100%",
-    backgroundColor: "#f2f2f7",
-    borderRadius: 16,
+    backgroundColor: "#ffffff",
+    borderRadius: 18,
     padding: 16,
-    marginTop: 20,
+    borderWidth: 1,
+    borderColor: "#e5e5ea",
   },
   sectionTitle: {
     fontSize: 15,
@@ -199,7 +234,7 @@ const styles = StyleSheet.create({
   },
   descriptionText: {
     fontSize: 14,
-    lineHeight: 21,
+    lineHeight: 22,
     color: "#333333",
   },
   abilitiesWrap: {
@@ -208,17 +243,18 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   abilityBadge: {
-    backgroundColor: "#e5e5ea",
+    backgroundColor: "#f2f2f7",
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#e5e5ea",
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
   },
   hiddenAbilityBadge: {
     backgroundColor: "#fff3cd",
-    borderWidth: 1,
     borderColor: "#ffd966",
   },
   abilityText: {
