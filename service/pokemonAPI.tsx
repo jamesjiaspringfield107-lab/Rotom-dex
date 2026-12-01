@@ -1,4 +1,9 @@
-import { AbilityItem, PokemonBaseInfo, PokemonData } from "../types/pokemon";
+import {
+  AbilityItem,
+  PokemonBaseInfo,
+  PokemonData,
+  StatItem,
+} from "../types/pokemon";
 
 export const getPokepediaData = async (): Promise<PokemonData[]> => {
   try {
@@ -177,5 +182,32 @@ export const getPokemonBaseInfo = async (
       generation: "Unknown",
       category: "Unknown",
     };
+  }
+};
+
+export const getPokemonStats = async (id: string): Promise<StatItem[]> => {
+  try {
+    const response = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
+    if (!response.ok) {
+      return [];
+    }
+
+    const details = await response.json();
+    const list: StatItem[] = [];
+
+    if (details.stats) {
+      for (let i = 0; i < details.stats.length; i++) {
+        const entry = details.stats[i];
+        list.push({
+          name: entry.stat.name,
+          baseStat: Number(entry.base_stat),
+        });
+      }
+    }
+
+    return list;
+  } catch (error) {
+    console.error("Error fetching Pokémon stats:", error);
+    return [];
   }
 };

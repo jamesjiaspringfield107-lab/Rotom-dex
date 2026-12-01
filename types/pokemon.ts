@@ -11,3 +11,15 @@ export interface AbilityItem {
   name: string;
   isHidden: boolean;
 }
+
+export interface PokemonBaseInfo {
+  height: string;
+  weight: string;
+  generation: string;
+  category: string;
+}
+
+export interface StatItem {
+  name: string;
+  baseStat: number;
+}

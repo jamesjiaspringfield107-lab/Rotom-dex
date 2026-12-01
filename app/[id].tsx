@@ -15,8 +15,30 @@ import {
   getPokemonAbilities,
   getPokemonBaseInfo,
   getPokemonGlobalDescription,
+  getPokemonStats,
 } from "../service/pokemonAPI";
-import { AbilityItem, PokemonBaseInfo } from "../types/pokemon";
+import { AbilityItem, PokemonBaseInfo, StatItem } from "../types/pokemon";
+
+/* [STAT LABEL FORMATTER]
+ * Function: Converts PokéAPI stat names (like "special-attack") into short labels ("SP. ATK").
+ * Why added: Keeps stat labels compact and consistent so every row aligns cleanly next to its bar.
+ */
+const formatStatLabel = (statName: string): string => {
+  if (statName === "hp") {
+    return "HP";
+  } else if (statName === "attack") {
+    return "ATK";
+  } else if (statName === "defense") {
+    return "DEF";
+  } else if (statName === "special-attack") {
+    return "SP. ATK";
+  } else if (statName === "special-defense") {
+    return "SP. DEF";
+  } else if (statName === "speed") {
+    return "SPD";
+  }
+  return statName.toUpperCase();
+};
 
 export default function PokemonDetailWIPScreen() {
   const { id, name, imageUrl } = useLocalSearchParams<{
@@ -32,12 +54,20 @@ export default function PokemonDetailWIPScreen() {
   const [baseInfo, setBaseInfo] = useState<PokemonBaseInfo | null>(null);
   const [loadingBaseInfo, setLoadingBaseInfo] = useState<boolean>(true);
 
+  /* [STATS STATE]
+   * Function: Tracks the fetched stats list and loading spinner state for the Base Stats card.
+   * Why added: Lets the screen show a loading indicator while stats are fetched and re-render once ready.
+   */
+  const [stats, setStats] = useState<StatItem[]>([]);
+  const [loadingStats, setLoadingStats] = useState<boolean>(true);
+
   useEffect(() => {
     const fetchDetails = async () => {
       if (!id) {
         setLoadingAbilities(false);
         setLoadingDescription(false);
         setLoadingBaseInfo(false);
+        setLoadingStats(false);
         return;
       }
 
@@ -55,6 +85,15 @@ export default function PokemonDetailWIPScreen() {
       const baseInfoResult = await getPokemonBaseInfo(id);
       setBaseInfo(baseInfoResult);
       setLoadingBaseInfo(false);
+
+      /* [FETCH STATS IN EFFECT]
+       * Function: Loads stats for the current Pokémon id right after base info finishes.
+       * Why added: Ensures switching to another Pokémon updates its base stats cleanly.
+       */
+      setLoadingStats(true);
+      const statResult = await getPokemonStats(id);
+      setStats(statResult);
+      setLoadingStats(false);
     };
 
     fetchDetails();
@@ -66,6 +105,15 @@ export default function PokemonDetailWIPScreen() {
       `This ${Actionname} is still in development`,
     );
   };
+
+  /* [TOTAL STATS SUM]
+   * Function: Loops through stats and adds up every baseStat into totalStats.
+   * Why added: Displays the combined Base Stat Total (BST) at the bottom of the Base Stats card.
+   */
+  let totalStats = 0;
+  for (let i = 0; i < stats.length; i++) {
+    totalStats = totalStats + stats[i].baseStat;
+  }
 
   const formattedNumber = id ? `#${id.toString().padStart(3, "0")}` : "#???";
 
@@ -193,6 +241,48 @@ export default function PokemonDetailWIPScreen() {
           </View>
         ) : (
           <Text style={styles.emptyText}>No ability data available.</Text>
+        )}
+      </View>
+
+      {/* [BASE STATS CARD UI]
+       * Function: Renders each stat row with label, number, percentage bar, and total sum.
+       * Why added: Gives users a visual comparison of a Pokémon's strengths and overall stat total.
+       */}
+      <View style={styles.sectionCard}>
+        <Text style={styles.sectionTitle}>Base Stats</Text>
+        {loadingStats ? (
+          <ActivityIndicator size="small" color="#ff3b30" />
+        ) : stats.length > 0 ? (
+          <View>
+            {stats.map((stat) => {
+              const rawPercent = Math.round((stat.baseStat / 255) * 100);
+              const barPercent = rawPercent > 100 ? 100 : rawPercent;
+              const barColor = stat.baseStat >= 80 ? "#34c759" : "#ff9500";
+
+              return (
+                <View key={stat.name} style={styles.statRow}>
+                  <Text style={styles.statLabel}>
+                    {formatStatLabel(stat.name)}
+                  </Text>
+                  <Text style={styles.statValue}>{stat.baseStat}</Text>
+                  <View style={styles.statBarTrack}>
+                    <View
+                      style={[
+                        styles.statBarFill,
+                        {
+                          width: `${barPercent}%`,
+                          backgroundColor: barColor,
+                        },
+                      ]}
+                    />
+                  </View>
+                </View>
+              );
+            })}
+            <Text style={styles.totalText}>Total: {totalStats}</Text>
+          </View>
+        ) : (
+          <Text style={styles.emptyText}>No stat data available.</Text>
         )}
       </View>
     </ScrollView>
@@ -340,6 +430,47 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "bold",
     color: "#8a5a00",
+  },
+  /* [STAT ROW STYLES]
+   * Function: Styles the horizontal stat row, label width, number alignment, bar track/fill, and total text.
+   * Why added: Makes stat bars readable and aligned across all six base stats.
+   */
+  statRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 8,
+    gap: 8,
+  },
+  statLabel: {
+    width: 68,
+    fontSize: 12,
+    fontWeight: "bold",
+    color: "#3a3a3c",
+  },
+  statValue: {
+    width: 36,
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#1c1c1e",
+    textAlign: "right",
+  },
+  statBarTrack: {
+    flex: 1,
+    height: 8,
+    backgroundColor: "#e5e5ea",
+    borderRadius: 999,
+    overflow: "hidden",
+  },
+  statBarFill: {
+    height: "100%",
+    borderRadius: 999,
+  },
+  totalText: {
+    marginTop: 6,
+    fontSize: 13,
+    fontWeight: "bold",
+    color: "#1c1c1e",
+    textAlign: "right",
   },
   emptyText: {
     fontSize: 13,
