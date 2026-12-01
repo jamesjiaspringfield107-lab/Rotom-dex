@@ -1,4 +1,4 @@
-import { AbilityItem, PokemonData } from "../types/pokemon";
+import { AbilityItem, PokemonBaseInfo, PokemonData } from "../types/pokemon";
 
 export const getPokepediaData = async (): Promise<PokemonData[]> => {
   try {
@@ -82,5 +82,100 @@ export const getPokemonGlobalDescription = async (
   } catch (error) {
     console.error("Error fetching Pokémon description:", error);
     return "No Pokédex description available.";
+  }
+};
+
+export const getPokemonCategory = async (id: string): Promise<string> => {
+  try {
+    const response = await fetch(
+      `https://pokeapi.co/api/v2/pokemon-species/${id}`,
+    );
+    if (!response.ok) {
+      return "";
+    }
+
+    const species = await response.json();
+    let foundCategory = "";
+
+    if (species.genera) {
+      for (let i = 0; i < species.genera.length; i++) {
+        const entry = species.genera[i];
+        if (entry.language && entry.language.name === "en") {
+          foundCategory = entry.genus;
+          break;
+        }
+      }
+    }
+
+    return foundCategory.trim();
+  } catch (error) {
+    console.error("Error fetching Pokémon category:", error);
+    return "";
+  }
+};
+
+const formatGenerationName = (rawGen: string): string => {
+  if (rawGen === "generation-i") {
+    return "Generation I";
+  }
+  return rawGen.replace(/-/g, " ");
+};
+
+export const getPokemonBaseInfo = async (
+  id: string,
+): Promise<PokemonBaseInfo> => {
+  try {
+    const pokemonRes = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
+    const speciesRes = await fetch(
+      `https://pokeapi.co/api/v2/pokemon-species/${id}`,
+    );
+
+    let heightText = "Unknown";
+    let weightText = "Unknown";
+    let generationText = "Unknown";
+    let categoryText = "Unknown";
+
+    if (pokemonRes.ok) {
+      const details = await pokemonRes.json();
+      if (details.height !== undefined) {
+        heightText = `${(details.height / 10).toFixed(1)} m`;
+      }
+      if (details.weight !== undefined) {
+        weightText = `${(details.weight / 10).toFixed(1)} kg`;
+      }
+    }
+
+    if (speciesRes.ok) {
+      const species = await speciesRes.json();
+
+      if (species.generation && species.generation.name) {
+        generationText = formatGenerationName(species.generation.name);
+      }
+
+      if (species.genera) {
+        for (let i = 0; i < species.genera.length; i++) {
+          const entry = species.genera[i];
+          if (entry.language && entry.language.name === "en") {
+            categoryText = `The ${entry.genus.trim()}`;
+            break;
+          }
+        }
+      }
+    }
+
+    return {
+      height: heightText,
+      weight: weightText,
+      generation: generationText,
+      category: categoryText,
+    };
+  } catch (error) {
+    console.error("Error fetching Pokémon base info:", error);
+    return {
+      height: "Unknown",
+      weight: "Unknown",
+      generation: "Unknown",
+      category: "Unknown",
+    };
   }
 };

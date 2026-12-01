@@ -13,9 +13,10 @@ import {
 } from "react-native";
 import {
   getPokemonAbilities,
+  getPokemonBaseInfo,
   getPokemonGlobalDescription,
 } from "../service/pokemonAPI";
-import { AbilityItem } from "../types/pokemon";
+import { AbilityItem, PokemonBaseInfo } from "../types/pokemon";
 
 export default function PokemonDetailWIPScreen() {
   const { id, name, imageUrl } = useLocalSearchParams<{
@@ -28,12 +29,15 @@ export default function PokemonDetailWIPScreen() {
   const [loadingAbilities, setLoadingAbilities] = useState<boolean>(true);
   const [description, setDescription] = useState<string>("");
   const [loadingDescription, setLoadingDescription] = useState<boolean>(true);
+  const [baseInfo, setBaseInfo] = useState<PokemonBaseInfo | null>(null);
+  const [loadingBaseInfo, setLoadingBaseInfo] = useState<boolean>(true);
 
   useEffect(() => {
     const fetchDetails = async () => {
       if (!id) {
         setLoadingAbilities(false);
         setLoadingDescription(false);
+        setLoadingBaseInfo(false);
         return;
       }
 
@@ -46,6 +50,11 @@ export default function PokemonDetailWIPScreen() {
       const descriptionResult = await getPokemonGlobalDescription(id);
       setDescription(descriptionResult);
       setLoadingDescription(false);
+
+      setLoadingBaseInfo(true);
+      const baseInfoResult = await getPokemonBaseInfo(id);
+      setBaseInfo(baseInfoResult);
+      setLoadingBaseInfo(false);
     };
 
     fetchDetails();
@@ -119,6 +128,44 @@ export default function PokemonDetailWIPScreen() {
           <ActivityIndicator size="small" color="#ff3b30" />
         ) : (
           <Text style={styles.descriptionText}>{description}</Text>
+        )}
+      </View>
+
+      {/* Base Info 2x2 Grid Card */}
+      <View style={styles.sectionCard}>
+        <Text style={styles.sectionTitle}>Base Info</Text>
+        {loadingBaseInfo ? (
+          <ActivityIndicator size="small" color="#ff3b30" />
+        ) : baseInfo ? (
+          <View style={styles.gridContainer}>
+            {/* Row 1: Box 1 (Height) & Box 2 (Weight) */}
+            <View style={styles.gridRow}>
+              <View style={styles.infoBox}>
+                <Text style={styles.infoLabel}>Height</Text>
+                <Text style={styles.infoValue}>{baseInfo.height}</Text>
+              </View>
+
+              <View style={styles.infoBox}>
+                <Text style={styles.infoLabel}>Weight</Text>
+                <Text style={styles.infoValue}>{baseInfo.weight}</Text>
+              </View>
+            </View>
+
+            {/* Row 2: Box 3 (Introduced) & Box 4 (Category) */}
+            <View style={styles.gridRow}>
+              <View style={styles.infoBox}>
+                <Text style={styles.infoLabel}>Introduced</Text>
+                <Text style={styles.infoValue}>{baseInfo.generation}</Text>
+              </View>
+
+              <View style={styles.infoBox}>
+                <Text style={styles.infoLabel}>Category</Text>
+                <Text style={styles.infoValue}>{baseInfo.category}</Text>
+              </View>
+            </View>
+          </View>
+        ) : (
+          <Text style={styles.emptyText}>No base info available.</Text>
         )}
       </View>
 
@@ -236,6 +283,32 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 22,
     color: "#333333",
+  },
+  gridContainer: {
+    gap: 10,
+  },
+  gridRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  infoBox: {
+    flex: 1,
+    backgroundColor: "#f2f2f7",
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#e5e5ea",
+  },
+  infoLabel: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#636366",
+    marginBottom: 4,
+  },
+  infoValue: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: "#1c1c1e",
   },
   abilitiesWrap: {
     flexDirection: "row",
