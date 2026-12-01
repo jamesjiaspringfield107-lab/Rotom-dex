@@ -53,11 +53,6 @@ export default function PokemonDetailWIPScreen() {
   const [loadingBaseInfo, setLoadingBaseInfo] = useState<boolean>(true);
   const [stats, setStats] = useState<StatItem[]>([]);
   const [loadingStats, setLoadingStats] = useState<boolean>(true);
-
-  /* [ACTIVE TAB STATE]
-   * Function: Tracks which of the 3 detail tabs ("overview", "evolution", or "moves") is currently selected.
-   * Why added: Lets users switch between Overview info and the Evolution / Move List WIP tabs under the brief info card.
-   */
   const [activeTab, setActiveTab] = useState<DetailTab>("overview");
 
   useEffect(() => {
@@ -114,7 +109,7 @@ export default function PokemonDetailWIPScreen() {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Hero Header Card (Brief Info: ID, Image, Name, Action Buttons) */}
+      {/* Hero Header Card (Brief Info) */}
       <View style={styles.heroCard}>
         <Text style={styles.dexBadge}>{formattedNumber}</Text>
 
@@ -160,191 +155,204 @@ export default function PokemonDetailWIPScreen() {
         </View>
       </View>
 
-      {/* [3-TAB BAR UI]
-       * Function: Renders 3 side-by-side tabs (Overview, Evolution, Move List) below the brief info card.
-       * Why added: Matches your layout sketch so users can toggle detail sections cleanly.
+      {/* [OUTER UNIFIED TAB BOX]
+       * Function: Wraps the 3-tab header strip and all inner section boxes inside one outer card.
+       * Why added: Creates the "box within a box" container layout from your sketch.
        */}
-      <View style={styles.tabBar}>
-        <TouchableOpacity
-          style={[
-            styles.tabButton,
-            activeTab === "overview" && styles.activeTabButton,
-          ]}
-          onPress={() => setActiveTab("overview")}
-        >
-          <Text
+      <View style={styles.tabContainerCard}>
+        {/* Top 3-Tab Strip with Vertical Dividers */}
+        <View style={styles.tabBar}>
+          <TouchableOpacity
             style={[
-              styles.tabText,
-              activeTab === "overview" && styles.activeTabText,
+              styles.tabButton,
+              styles.tabDivider,
+              activeTab === "overview" && styles.activeTabButton,
             ]}
+            onPress={() => setActiveTab("overview")}
           >
-            Overview
-          </Text>
-        </TouchableOpacity>
+            <Text
+              style={[
+                styles.tabText,
+                activeTab === "overview" && styles.activeTabText,
+              ]}
+            >
+              Overview
+            </Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[
-            styles.tabButton,
-            activeTab === "evolution" && styles.activeTabButton,
-          ]}
-          onPress={() => setActiveTab("evolution")}
-        >
-          <Text
+          <TouchableOpacity
             style={[
-              styles.tabText,
-              activeTab === "evolution" && styles.activeTabText,
+              styles.tabButton,
+              styles.tabDivider,
+              activeTab === "evolution" && styles.activeTabButton,
             ]}
+            onPress={() => setActiveTab("evolution")}
           >
-            Evolution
-          </Text>
-        </TouchableOpacity>
+            <Text
+              style={[
+                styles.tabText,
+                activeTab === "evolution" && styles.activeTabText,
+              ]}
+            >
+              Evolution
+            </Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[
-            styles.tabButton,
-            activeTab === "moves" && styles.activeTabButton,
-          ]}
-          onPress={() => setActiveTab("moves")}
-        >
-          <Text
+          <TouchableOpacity
             style={[
-              styles.tabText,
-              activeTab === "moves" && styles.activeTabText,
+              styles.tabButton,
+              activeTab === "moves" && styles.activeTabButton,
             ]}
+            onPress={() => setActiveTab("moves")}
           >
-            Move List
-          </Text>
-        </TouchableOpacity>
-      </View>
+            <Text
+              style={[
+                styles.tabText,
+                activeTab === "moves" && styles.activeTabText,
+              ]}
+            >
+              Move List
+            </Text>
+          </TouchableOpacity>
+        </View>
 
-      {/* [CONDITIONAL TAB CONTENT]
-       * Function: Shows Overview cards when "overview" is active, or a WIP placeholder for Evolution / Move List.
-       * Why added: Keeps Evolution and Move List ready as placeholders while Overview displays full details.
-       */}
-      {activeTab === "overview" ? (
-        <View style={styles.tabContentGroup}>
-          {/* Pokédex Entry Card */}
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>Pokédex Entry</Text>
-            {loadingDescription ? (
-              <ActivityIndicator size="small" color="#ff3b30" />
-            ) : (
-              <Text style={styles.descriptionText}>{description}</Text>
-            )}
-          </View>
-
-          {/* Base Info 2x2 Grid Card */}
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>Base Info</Text>
-            {loadingBaseInfo ? (
-              <ActivityIndicator size="small" color="#ff3b30" />
-            ) : baseInfo ? (
-              <View style={styles.gridContainer}>
-                <View style={styles.gridRow}>
-                  <View style={styles.infoBox}>
-                    <Text style={styles.infoLabel}>Height</Text>
-                    <Text style={styles.infoValue}>{baseInfo.height}</Text>
-                  </View>
-
-                  <View style={styles.infoBox}>
-                    <Text style={styles.infoLabel}>Weight</Text>
-                    <Text style={styles.infoValue}>{baseInfo.weight}</Text>
-                  </View>
-                </View>
-
-                <View style={styles.gridRow}>
-                  <View style={styles.infoBox}>
-                    <Text style={styles.infoLabel}>Introduced</Text>
-                    <Text style={styles.infoValue}>{baseInfo.generation}</Text>
-                  </View>
-
-                  <View style={styles.infoBox}>
-                    <Text style={styles.infoLabel}>Category</Text>
-                    <Text style={styles.infoValue}>{baseInfo.category}</Text>
-                  </View>
-                </View>
+        {/* Inner Body Holding Sub-Boxes */}
+        <View style={styles.tabBody}>
+          {activeTab === "overview" ? (
+            <View style={styles.innerBoxGroup}>
+              {/* Inner Box 1: Pokédex Entry */}
+              <View style={styles.innerBox}>
+                <Text style={styles.sectionTitle}>Pokédex Entry</Text>
+                {loadingDescription ? (
+                  <ActivityIndicator size="small" color="#ff3b30" />
+                ) : (
+                  <Text style={styles.descriptionText}>{description}</Text>
+                )}
               </View>
-            ) : (
-              <Text style={styles.emptyText}>No base info available.</Text>
-            )}
-          </View>
 
-          {/* Abilities Card */}
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>Abilities</Text>
-            {loadingAbilities ? (
-              <ActivityIndicator size="small" color="#ff3b30" />
-            ) : abilities.length > 0 ? (
-              <View style={styles.abilitiesWrap}>
-                {abilities.map((ability) => (
-                  <View
-                    key={`${ability.name}-${ability.isHidden ? "hidden" : "standard"}`}
-                    style={[
-                      styles.abilityBadge,
-                      ability.isHidden && styles.hiddenAbilityBadge,
-                    ]}
-                  >
-                    <Text style={styles.abilityText}>{ability.name}</Text>
-                    {ability.isHidden && (
-                      <Text style={styles.hiddenBadgeText}>Hidden</Text>
-                    )}
-                  </View>
-                ))}
-              </View>
-            ) : (
-              <Text style={styles.emptyText}>No ability data available.</Text>
-            )}
-          </View>
+              {/* Inner Box 2: Base Info (2x2 Mini-Boxes Inside) */}
+              <View style={styles.innerBox}>
+                <Text style={styles.sectionTitle}>Base Info</Text>
+                {loadingBaseInfo ? (
+                  <ActivityIndicator size="small" color="#ff3b30" />
+                ) : baseInfo ? (
+                  <View style={styles.gridContainer}>
+                    <View style={styles.gridRow}>
+                      <View style={styles.miniInfoBox}>
+                        <Text style={styles.infoLabel}>Height</Text>
+                        <Text style={styles.infoValue}>{baseInfo.height}</Text>
+                      </View>
 
-          {/* Base Stats Card */}
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>Base Stats</Text>
-            {loadingStats ? (
-              <ActivityIndicator size="small" color="#ff3b30" />
-            ) : stats.length > 0 ? (
-              <View>
-                {stats.map((stat) => {
-                  const rawPercent = Math.round((stat.baseStat / 255) * 100);
-                  const barPercent = rawPercent > 100 ? 100 : rawPercent;
-                  const barColor = stat.baseStat >= 80 ? "#34c759" : "#ff9500";
-
-                  return (
-                    <View key={stat.name} style={styles.statRow}>
-                      <Text style={styles.statLabel}>
-                        {formatStatLabel(stat.name)}
-                      </Text>
-                      <Text style={styles.statValue}>{stat.baseStat}</Text>
-                      <View style={styles.statBarTrack}>
-                        <View
-                          style={[
-                            styles.statBarFill,
-                            {
-                              width: `${barPercent}%`,
-                              backgroundColor: barColor,
-                            },
-                          ]}
-                        />
+                      <View style={styles.miniInfoBox}>
+                        <Text style={styles.infoLabel}>Weight</Text>
+                        <Text style={styles.infoValue}>{baseInfo.weight}</Text>
                       </View>
                     </View>
-                  );
-                })}
-                <Text style={styles.totalText}>Total: {totalStats}</Text>
+
+                    <View style={styles.gridRow}>
+                      <View style={styles.miniInfoBox}>
+                        <Text style={styles.infoLabel}>Introduced</Text>
+                        <Text style={styles.infoValue}>
+                          {baseInfo.generation}
+                        </Text>
+                      </View>
+
+                      <View style={styles.miniInfoBox}>
+                        <Text style={styles.infoLabel}>Category</Text>
+                        <Text style={styles.infoValue}>
+                          {baseInfo.category}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+                ) : (
+                  <Text style={styles.emptyText}>No base info available.</Text>
+                )}
               </View>
-            ) : (
-              <Text style={styles.emptyText}>No stat data available.</Text>
-            )}
-          </View>
+
+              {/* Inner Box 3: Abilities */}
+              <View style={styles.innerBox}>
+                <Text style={styles.sectionTitle}>Abilities</Text>
+                {loadingAbilities ? (
+                  <ActivityIndicator size="small" color="#ff3b30" />
+                ) : abilities.length > 0 ? (
+                  <View style={styles.abilitiesWrap}>
+                    {abilities.map((ability) => (
+                      <View
+                        key={`${ability.name}-${ability.isHidden ? "hidden" : "standard"}`}
+                        style={[
+                          styles.abilityBadge,
+                          ability.isHidden && styles.hiddenAbilityBadge,
+                        ]}
+                      >
+                        <Text style={styles.abilityText}>{ability.name}</Text>
+                        {ability.isHidden && (
+                          <Text style={styles.hiddenBadgeText}>Hidden</Text>
+                        )}
+                      </View>
+                    ))}
+                  </View>
+                ) : (
+                  <Text style={styles.emptyText}>
+                    No ability data available.
+                  </Text>
+                )}
+              </View>
+
+              {/* Inner Box 4: Base Stats */}
+              <View style={styles.innerBox}>
+                <Text style={styles.sectionTitle}>Base Stats</Text>
+                {loadingStats ? (
+                  <ActivityIndicator size="small" color="#ff3b30" />
+                ) : stats.length > 0 ? (
+                  <View>
+                    {stats.map((stat) => {
+                      const rawPercent = Math.round(
+                        (stat.baseStat / 255) * 100,
+                      );
+                      const barPercent = rawPercent > 100 ? 100 : rawPercent;
+                      const barColor =
+                        stat.baseStat >= 80 ? "#34c759" : "#ff9500";
+
+                      return (
+                        <View key={stat.name} style={styles.statRow}>
+                          <Text style={styles.statLabel}>
+                            {formatStatLabel(stat.name)}
+                          </Text>
+                          <Text style={styles.statValue}>{stat.baseStat}</Text>
+                          <View style={styles.statBarTrack}>
+                            <View
+                              style={[
+                                styles.statBarFill,
+                                {
+                                  width: `${barPercent}%`,
+                                  backgroundColor: barColor,
+                                },
+                              ]}
+                            />
+                          </View>
+                        </View>
+                      );
+                    })}
+                    <Text style={styles.totalText}>Total: {totalStats}</Text>
+                  </View>
+                ) : (
+                  <Text style={styles.emptyText}>No stat data available.</Text>
+                )}
+              </View>
+            </View>
+          ) : (
+            <View style={styles.innerBox}>
+              <Text style={styles.sectionTitle}>
+                {activeTab === "evolution" ? "Evolution" : "Move List"}
+              </Text>
+              <Text style={styles.wipPlaceholderText}>
+                Placeholder still in WIP
+              </Text>
+            </View>
+          )}
         </View>
-      ) : (
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>
-            {activeTab === "evolution" ? "Evolution" : "Move List"}
-          </Text>
-          <Text style={styles.wipPlaceholderText}>
-            Placeholder still in WIP
-          </Text>
-        </View>
-      )}
+      </View>
     </ScrollView>
   );
 }
@@ -415,49 +423,65 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#1c1c1e",
   },
+  /* [BOX-WITHIN-A-BOX STYLES] */
+  tabContainerCard: {
+    width: "100%",
+    backgroundColor: "#ffffff",
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: "#d1d1d6",
+    overflow: "hidden",
+  },
   tabBar: {
     flexDirection: "row",
-    backgroundColor: "#ffffff",
-    borderRadius: 14,
-    padding: 4,
-    gap: 6,
-    borderWidth: 1,
-    borderColor: "#e5e5ea",
+    backgroundColor: "#f2f2f7",
+    borderBottomWidth: 1.5,
+    borderBottomColor: "#d1d1d6",
   },
   tabButton: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingVertical: 12,
     alignItems: "center",
     justifyContent: "center",
+    borderBottomWidth: 3,
+    borderBottomColor: "transparent",
+  },
+  tabDivider: {
+    borderRightWidth: 1,
+    borderRightColor: "#d1d1d6",
   },
   activeTabButton: {
-    backgroundColor: "#ff3b30",
+    backgroundColor: "#ffffff",
+    borderBottomColor: "#ff3b30",
   },
   tabText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#3a3a3c",
+    color: "#636366",
   },
   activeTabText: {
-    color: "#ffffff",
+    color: "#ff3b30",
     fontWeight: "bold",
   },
-  tabContentGroup: {
-    gap: 14,
+  tabBody: {
+    padding: 12,
+    backgroundColor: "#ffffff",
+  },
+  innerBoxGroup: {
+    gap: 12,
+  },
+  innerBox: {
+    width: "100%",
+    backgroundColor: "#f9f9fb",
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "#e5e5ea",
   },
   wipPlaceholderText: {
     fontSize: 14,
     color: "#636366",
     fontStyle: "italic",
-  },
-  sectionCard: {
-    width: "100%",
-    backgroundColor: "#ffffff",
-    borderRadius: 18,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "#e5e5ea",
   },
   sectionTitle: {
     fontSize: 15,
@@ -471,17 +495,17 @@ const styles = StyleSheet.create({
     color: "#333333",
   },
   gridContainer: {
-    gap: 10,
+    gap: 8,
   },
   gridRow: {
     flexDirection: "row",
-    gap: 10,
+    gap: 8,
   },
-  infoBox: {
+  miniInfoBox: {
     flex: 1,
-    backgroundColor: "#f2f2f7",
-    borderRadius: 12,
-    padding: 12,
+    backgroundColor: "#ffffff",
+    borderRadius: 10,
+    padding: 10,
     borderWidth: 1,
     borderColor: "#e5e5ea",
   },
@@ -502,7 +526,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   abilityBadge: {
-    backgroundColor: "#f2f2f7",
+    backgroundColor: "#ffffff",
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 12,
