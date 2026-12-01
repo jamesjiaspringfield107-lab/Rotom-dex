@@ -19,10 +19,8 @@ import {
 } from "../service/pokemonAPI";
 import { AbilityItem, PokemonBaseInfo, StatItem } from "../types/pokemon";
 
-/* [STAT LABEL FORMATTER]
- * Function: Converts PokéAPI stat names (like "special-attack") into short labels ("SP. ATK").
- * Why added: Keeps stat labels compact and consistent so every row aligns cleanly next to its bar.
- */
+type DetailTab = "overview" | "evolution" | "moves";
+
 const formatStatLabel = (statName: string): string => {
   if (statName === "hp") {
     return "HP";
@@ -53,13 +51,14 @@ export default function PokemonDetailWIPScreen() {
   const [loadingDescription, setLoadingDescription] = useState<boolean>(true);
   const [baseInfo, setBaseInfo] = useState<PokemonBaseInfo | null>(null);
   const [loadingBaseInfo, setLoadingBaseInfo] = useState<boolean>(true);
-
-  /* [STATS STATE]
-   * Function: Tracks the fetched stats list and loading spinner state for the Base Stats card.
-   * Why added: Lets the screen show a loading indicator while stats are fetched and re-render once ready.
-   */
   const [stats, setStats] = useState<StatItem[]>([]);
   const [loadingStats, setLoadingStats] = useState<boolean>(true);
+
+  /* [ACTIVE TAB STATE]
+   * Function: Tracks which of the 3 detail tabs ("overview", "evolution", or "moves") is currently selected.
+   * Why added: Lets users switch between Overview info and the Evolution / Move List WIP tabs under the brief info card.
+   */
+  const [activeTab, setActiveTab] = useState<DetailTab>("overview");
 
   useEffect(() => {
     const fetchDetails = async () => {
@@ -86,10 +85,6 @@ export default function PokemonDetailWIPScreen() {
       setBaseInfo(baseInfoResult);
       setLoadingBaseInfo(false);
 
-      /* [FETCH STATS IN EFFECT]
-       * Function: Loads stats for the current Pokémon id right after base info finishes.
-       * Why added: Ensures switching to another Pokémon updates its base stats cleanly.
-       */
       setLoadingStats(true);
       const statResult = await getPokemonStats(id);
       setStats(statResult);
@@ -106,10 +101,6 @@ export default function PokemonDetailWIPScreen() {
     );
   };
 
-  /* [TOTAL STATS SUM]
-   * Function: Loops through stats and adds up every baseStat into totalStats.
-   * Why added: Displays the combined Base Stat Total (BST) at the bottom of the Base Stats card.
-   */
   let totalStats = 0;
   for (let i = 0; i < stats.length; i++) {
     totalStats = totalStats + stats[i].baseStat;
@@ -123,7 +114,7 @@ export default function PokemonDetailWIPScreen() {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Hero Header Card */}
+      {/* Hero Header Card (Brief Info: ID, Image, Name, Action Buttons) */}
       <View style={styles.heroCard}>
         <Text style={styles.dexBadge}>{formattedNumber}</Text>
 
@@ -169,122 +160,191 @@ export default function PokemonDetailWIPScreen() {
         </View>
       </View>
 
-      {/* Pokédex Entry Card */}
-      <View style={styles.sectionCard}>
-        <Text style={styles.sectionTitle}>Pokédex Entry</Text>
-        {loadingDescription ? (
-          <ActivityIndicator size="small" color="#ff3b30" />
-        ) : (
-          <Text style={styles.descriptionText}>{description}</Text>
-        )}
-      </View>
-
-      {/* Base Info 2x2 Grid Card */}
-      <View style={styles.sectionCard}>
-        <Text style={styles.sectionTitle}>Base Info</Text>
-        {loadingBaseInfo ? (
-          <ActivityIndicator size="small" color="#ff3b30" />
-        ) : baseInfo ? (
-          <View style={styles.gridContainer}>
-            {/* Row 1: Box 1 (Height) & Box 2 (Weight) */}
-            <View style={styles.gridRow}>
-              <View style={styles.infoBox}>
-                <Text style={styles.infoLabel}>Height</Text>
-                <Text style={styles.infoValue}>{baseInfo.height}</Text>
-              </View>
-
-              <View style={styles.infoBox}>
-                <Text style={styles.infoLabel}>Weight</Text>
-                <Text style={styles.infoValue}>{baseInfo.weight}</Text>
-              </View>
-            </View>
-
-            {/* Row 2: Box 3 (Introduced) & Box 4 (Category) */}
-            <View style={styles.gridRow}>
-              <View style={styles.infoBox}>
-                <Text style={styles.infoLabel}>Introduced</Text>
-                <Text style={styles.infoValue}>{baseInfo.generation}</Text>
-              </View>
-
-              <View style={styles.infoBox}>
-                <Text style={styles.infoLabel}>Category</Text>
-                <Text style={styles.infoValue}>{baseInfo.category}</Text>
-              </View>
-            </View>
-          </View>
-        ) : (
-          <Text style={styles.emptyText}>No base info available.</Text>
-        )}
-      </View>
-
-      {/* Abilities Card */}
-      <View style={styles.sectionCard}>
-        <Text style={styles.sectionTitle}>Abilities</Text>
-        {loadingAbilities ? (
-          <ActivityIndicator size="small" color="#ff3b30" />
-        ) : abilities.length > 0 ? (
-          <View style={styles.abilitiesWrap}>
-            {abilities.map((ability) => (
-              <View
-                key={`${ability.name}-${ability.isHidden ? "hidden" : "standard"}`}
-                style={[
-                  styles.abilityBadge,
-                  ability.isHidden && styles.hiddenAbilityBadge,
-                ]}
-              >
-                <Text style={styles.abilityText}>{ability.name}</Text>
-                {ability.isHidden && (
-                  <Text style={styles.hiddenBadgeText}>Hidden</Text>
-                )}
-              </View>
-            ))}
-          </View>
-        ) : (
-          <Text style={styles.emptyText}>No ability data available.</Text>
-        )}
-      </View>
-
-      {/* [BASE STATS CARD UI]
-       * Function: Renders each stat row with label, number, percentage bar, and total sum.
-       * Why added: Gives users a visual comparison of a Pokémon's strengths and overall stat total.
+      {/* [3-TAB BAR UI]
+       * Function: Renders 3 side-by-side tabs (Overview, Evolution, Move List) below the brief info card.
+       * Why added: Matches your layout sketch so users can toggle detail sections cleanly.
        */}
-      <View style={styles.sectionCard}>
-        <Text style={styles.sectionTitle}>Base Stats</Text>
-        {loadingStats ? (
-          <ActivityIndicator size="small" color="#ff3b30" />
-        ) : stats.length > 0 ? (
-          <View>
-            {stats.map((stat) => {
-              const rawPercent = Math.round((stat.baseStat / 255) * 100);
-              const barPercent = rawPercent > 100 ? 100 : rawPercent;
-              const barColor = stat.baseStat >= 80 ? "#34c759" : "#ff9500";
+      <View style={styles.tabBar}>
+        <TouchableOpacity
+          style={[
+            styles.tabButton,
+            activeTab === "overview" && styles.activeTabButton,
+          ]}
+          onPress={() => setActiveTab("overview")}
+        >
+          <Text
+            style={[
+              styles.tabText,
+              activeTab === "overview" && styles.activeTabText,
+            ]}
+          >
+            Overview
+          </Text>
+        </TouchableOpacity>
 
-              return (
-                <View key={stat.name} style={styles.statRow}>
-                  <Text style={styles.statLabel}>
-                    {formatStatLabel(stat.name)}
-                  </Text>
-                  <Text style={styles.statValue}>{stat.baseStat}</Text>
-                  <View style={styles.statBarTrack}>
-                    <View
-                      style={[
-                        styles.statBarFill,
-                        {
-                          width: `${barPercent}%`,
-                          backgroundColor: barColor,
-                        },
-                      ]}
-                    />
+        <TouchableOpacity
+          style={[
+            styles.tabButton,
+            activeTab === "evolution" && styles.activeTabButton,
+          ]}
+          onPress={() => setActiveTab("evolution")}
+        >
+          <Text
+            style={[
+              styles.tabText,
+              activeTab === "evolution" && styles.activeTabText,
+            ]}
+          >
+            Evolution
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.tabButton,
+            activeTab === "moves" && styles.activeTabButton,
+          ]}
+          onPress={() => setActiveTab("moves")}
+        >
+          <Text
+            style={[
+              styles.tabText,
+              activeTab === "moves" && styles.activeTabText,
+            ]}
+          >
+            Move List
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* [CONDITIONAL TAB CONTENT]
+       * Function: Shows Overview cards when "overview" is active, or a WIP placeholder for Evolution / Move List.
+       * Why added: Keeps Evolution and Move List ready as placeholders while Overview displays full details.
+       */}
+      {activeTab === "overview" ? (
+        <View style={styles.tabContentGroup}>
+          {/* Pokédex Entry Card */}
+          <View style={styles.sectionCard}>
+            <Text style={styles.sectionTitle}>Pokédex Entry</Text>
+            {loadingDescription ? (
+              <ActivityIndicator size="small" color="#ff3b30" />
+            ) : (
+              <Text style={styles.descriptionText}>{description}</Text>
+            )}
+          </View>
+
+          {/* Base Info 2x2 Grid Card */}
+          <View style={styles.sectionCard}>
+            <Text style={styles.sectionTitle}>Base Info</Text>
+            {loadingBaseInfo ? (
+              <ActivityIndicator size="small" color="#ff3b30" />
+            ) : baseInfo ? (
+              <View style={styles.gridContainer}>
+                <View style={styles.gridRow}>
+                  <View style={styles.infoBox}>
+                    <Text style={styles.infoLabel}>Height</Text>
+                    <Text style={styles.infoValue}>{baseInfo.height}</Text>
+                  </View>
+
+                  <View style={styles.infoBox}>
+                    <Text style={styles.infoLabel}>Weight</Text>
+                    <Text style={styles.infoValue}>{baseInfo.weight}</Text>
                   </View>
                 </View>
-              );
-            })}
-            <Text style={styles.totalText}>Total: {totalStats}</Text>
+
+                <View style={styles.gridRow}>
+                  <View style={styles.infoBox}>
+                    <Text style={styles.infoLabel}>Introduced</Text>
+                    <Text style={styles.infoValue}>{baseInfo.generation}</Text>
+                  </View>
+
+                  <View style={styles.infoBox}>
+                    <Text style={styles.infoLabel}>Category</Text>
+                    <Text style={styles.infoValue}>{baseInfo.category}</Text>
+                  </View>
+                </View>
+              </View>
+            ) : (
+              <Text style={styles.emptyText}>No base info available.</Text>
+            )}
           </View>
-        ) : (
-          <Text style={styles.emptyText}>No stat data available.</Text>
-        )}
-      </View>
+
+          {/* Abilities Card */}
+          <View style={styles.sectionCard}>
+            <Text style={styles.sectionTitle}>Abilities</Text>
+            {loadingAbilities ? (
+              <ActivityIndicator size="small" color="#ff3b30" />
+            ) : abilities.length > 0 ? (
+              <View style={styles.abilitiesWrap}>
+                {abilities.map((ability) => (
+                  <View
+                    key={`${ability.name}-${ability.isHidden ? "hidden" : "standard"}`}
+                    style={[
+                      styles.abilityBadge,
+                      ability.isHidden && styles.hiddenAbilityBadge,
+                    ]}
+                  >
+                    <Text style={styles.abilityText}>{ability.name}</Text>
+                    {ability.isHidden && (
+                      <Text style={styles.hiddenBadgeText}>Hidden</Text>
+                    )}
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <Text style={styles.emptyText}>No ability data available.</Text>
+            )}
+          </View>
+
+          {/* Base Stats Card */}
+          <View style={styles.sectionCard}>
+            <Text style={styles.sectionTitle}>Base Stats</Text>
+            {loadingStats ? (
+              <ActivityIndicator size="small" color="#ff3b30" />
+            ) : stats.length > 0 ? (
+              <View>
+                {stats.map((stat) => {
+                  const rawPercent = Math.round((stat.baseStat / 255) * 100);
+                  const barPercent = rawPercent > 100 ? 100 : rawPercent;
+                  const barColor = stat.baseStat >= 80 ? "#34c759" : "#ff9500";
+
+                  return (
+                    <View key={stat.name} style={styles.statRow}>
+                      <Text style={styles.statLabel}>
+                        {formatStatLabel(stat.name)}
+                      </Text>
+                      <Text style={styles.statValue}>{stat.baseStat}</Text>
+                      <View style={styles.statBarTrack}>
+                        <View
+                          style={[
+                            styles.statBarFill,
+                            {
+                              width: `${barPercent}%`,
+                              backgroundColor: barColor,
+                            },
+                          ]}
+                        />
+                      </View>
+                    </View>
+                  );
+                })}
+                <Text style={styles.totalText}>Total: {totalStats}</Text>
+              </View>
+            ) : (
+              <Text style={styles.emptyText}>No stat data available.</Text>
+            )}
+          </View>
+        </View>
+      ) : (
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionTitle}>
+            {activeTab === "evolution" ? "Evolution" : "Move List"}
+          </Text>
+          <Text style={styles.wipPlaceholderText}>
+            Placeholder still in WIP
+          </Text>
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -354,6 +414,42 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: "#1c1c1e",
+  },
+  tabBar: {
+    flexDirection: "row",
+    backgroundColor: "#ffffff",
+    borderRadius: 14,
+    padding: 4,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: "#e5e5ea",
+  },
+  tabButton: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  activeTabButton: {
+    backgroundColor: "#ff3b30",
+  },
+  tabText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#3a3a3c",
+  },
+  activeTabText: {
+    color: "#ffffff",
+    fontWeight: "bold",
+  },
+  tabContentGroup: {
+    gap: 14,
+  },
+  wipPlaceholderText: {
+    fontSize: 14,
+    color: "#636366",
+    fontStyle: "italic",
   },
   sectionCard: {
     width: "100%",
@@ -431,10 +527,6 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     color: "#8a5a00",
   },
-  /* [STAT ROW STYLES]
-   * Function: Styles the horizontal stat row, label width, number alignment, bar track/fill, and total text.
-   * Why added: Makes stat bars readable and aligned across all six base stats.
-   */
   statRow: {
     flexDirection: "row",
     alignItems: "center",
