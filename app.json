@@ -33,7 +33,8 @@
           "backgroundColor": "#FA8072"
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true

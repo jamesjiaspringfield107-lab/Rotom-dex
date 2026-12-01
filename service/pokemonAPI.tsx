@@ -211,3 +211,25 @@ export const getPokemonStats = async (id: string): Promise<StatItem[]> => {
     return [];
   }
 };
+
+export const getPokemonCryUrl = async (id: string): Promise<string | null> => {
+  try {
+    const response = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
+    if (!response.ok) {
+      return null;
+    }
+
+    const details = await response.json();
+    if (details.cries && details.cries.latest) {
+      return String(details.cries.latest);
+    }
+    if (details.cries && details.cries.legacy) {
+      return String(details.cries.legacy);
+    }
+
+    return null;
+  } catch (error) {
+    console.error("Error fetching Pokémon cry:", error);
+    return null;
+  }
+};

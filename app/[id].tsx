@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useAudioPlayer } from "expo-audio";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -14,6 +15,7 @@ import {
 import {
   getPokemonAbilities,
   getPokemonBaseInfo,
+  getPokemonCryUrl,
   getPokemonGlobalDescription,
   getPokemonStats,
 } from "../service/pokemonAPI";
@@ -55,6 +57,13 @@ export default function PokemonDetailWIPScreen() {
   const [loadingStats, setLoadingStats] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<DetailTab>("overview");
 
+  /* [CRY STATE & AUDIO PLAYER]
+   * Function: Holds the Pokémon's cry audio URL and creates a managed audio player hook.
+   * Why added: Enables real cry audio playback while letting expo-audio clean up resources on unmount.
+   */
+  const [cryUrl, setCryUrl] = useState<string | null>(null);
+  const player = useAudioPlayer(null);
+
   useEffect(() => {
     const fetchDetails = async () => {
       if (!id) {
@@ -62,6 +71,7 @@ export default function PokemonDetailWIPScreen() {
         setLoadingDescription(false);
         setLoadingBaseInfo(false);
         setLoadingStats(false);
+        setCryUrl(null);
         return;
       }
 
@@ -84,6 +94,13 @@ export default function PokemonDetailWIPScreen() {
       const statResult = await getPokemonStats(id);
       setStats(statResult);
       setLoadingStats(false);
+
+      /* [FETCH CRY IN EFFECT]
+       * Function: Loads the cry audio URL for the selected Pokémon id.
+       * Why added: Keeps the cry ready whenever the user taps the Cry button.
+       */
+      const cryResult = await getPokemonCryUrl(id);
+      setCryUrl(cryResult);
     };
 
     fetchDetails();
@@ -94,6 +111,26 @@ export default function PokemonDetailWIPScreen() {
       `The ${Actionname} is WIP`,
       `This ${Actionname} is still in development`,
     );
+  };
+
+  /* [PLAY CRY HANDLER]
+   * Function: Loads cryUrl into the audio player, rewinds to 0s, and starts playback.
+   * Why added: Replaces the WIP Cry alert with actual sound and supports replaying on repeated taps.
+   */
+  const handlePlayCry = async () => {
+    if (!cryUrl) {
+      Alert.alert("Cry Unavailable", "No cry audio found for this Pokémon.");
+      return;
+    }
+
+    try {
+      player.replace({ uri: cryUrl });
+      await player.seekTo(0);
+      player.play();
+    } catch (error) {
+      console.error("Error playing Pokémon cry:", error);
+      Alert.alert("Playback Error", "Could not play Pokémon cry right now.");
+    }
   };
 
   let totalStats = 0;
@@ -145,22 +182,15 @@ export default function PokemonDetailWIPScreen() {
             <Text style={styles.actionLabel}>Collection</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.actionBtn}
-            onPress={() => wipAlrt("Pokemon Cry")}
-          >
+          <TouchableOpacity style={styles.actionBtn} onPress={handlePlayCry}>
             <Ionicons name="volume-high-outline" size={18} color="#3a3a3c" />
             <Text style={styles.actionLabel}>Cry</Text>
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* [OUTER UNIFIED TAB BOX]
-       * Function: Wraps the 3-tab header strip and all inner section boxes inside one outer card.
-       * Why added: Creates the "box within a box" container layout from your sketch.
-       */}
+      {/* Outer Unified Tab Box */}
       <View style={styles.tabContainerCard}>
-        {/* Top 3-Tab Strip with Vertical Dividers */}
         <View style={styles.tabBar}>
           <TouchableOpacity
             style={[
@@ -216,7 +246,6 @@ export default function PokemonDetailWIPScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Inner Body Holding Sub-Boxes */}
         <View style={styles.tabBody}>
           {activeTab === "overview" ? (
             <View style={styles.innerBoxGroup}>
@@ -423,7 +452,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#1c1c1e",
   },
-  /* [BOX-WITHIN-A-BOX STYLES] */
   tabContainerCard: {
     width: "100%",
     backgroundColor: "#ffffff",
