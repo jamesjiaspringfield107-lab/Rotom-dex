@@ -30,3 +30,8 @@ export interface EvolutionStage {
   imageUrl: string;
   triggerText: string;
 }
+
+export interface MoveItem {
+  name: string;
+  level: number;
+}

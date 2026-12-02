@@ -1,6 +1,7 @@
 import {
   AbilityItem,
   EvolutionStage,
+  MoveItem,
   PokemonBaseInfo,
   PokemonData,
   StatItem,
@@ -42,12 +43,19 @@ export const getPokemonAbilities = async (
     }
 
     const details = await response.json();
-    return (
-      details.abilities?.map((entry: any) => ({
-        name: entry.ability.name.replace(/-/g, " "),
-        isHidden: Boolean(entry.is_hidden),
-      })) ?? []
-    );
+    const list: AbilityItem[] = [];
+
+    if (details.abilities) {
+      for (let i = 0; i < details.abilities.length; i++) {
+        const entry = details.abilities[i];
+        list.push({
+          name: entry.ability.name.replace(/-/g, " "),
+          isHidden: Boolean(entry.is_hidden),
+        });
+      }
+    }
+
+    return list;
   } catch (error) {
     console.error("Error fetching Pokémon abilities:", error);
     return [];
@@ -88,35 +96,6 @@ export const getPokemonGlobalDescription = async (
   } catch (error) {
     console.error("Error fetching Pokémon description:", error);
     return "No Pokédex description available.";
-  }
-};
-
-export const getPokemonCategory = async (id: string): Promise<string> => {
-  try {
-    const response = await fetch(
-      `https://pokeapi.co/api/v2/pokemon-species/${id}`,
-    );
-    if (!response.ok) {
-      return "";
-    }
-
-    const species = await response.json();
-    let foundCategory = "";
-
-    if (species.genera) {
-      for (let i = 0; i < species.genera.length; i++) {
-        const entry = species.genera[i];
-        if (entry.language && entry.language.name === "en") {
-          foundCategory = entry.genus;
-          break;
-        }
-      }
-    }
-
-    return foundCategory.trim();
-  } catch (error) {
-    console.error("Error fetching Pokémon category:", error);
-    return "";
   }
 };
 
@@ -313,6 +292,79 @@ export const getPokemonEvolutionChain = async (
     return stages;
   } catch (error) {
     console.error("Error fetching Pokémon evolution chain:", error);
+    return [];
+  }
+};
+
+/* [FETCH LEVEL-UP MOVES]
+ * Function: Fetches /pokemon/${id}, extracts level-up moves without duplicates, and sorts them by level.
+ * Why added: Gives the Move List tab a clean, ordered list of moves instead of raw unsorted TM/egg/tutor entries.
+ */
+export const getPokemonLevelUpMoves = async (
+  id: string,
+): Promise<MoveItem[]> => {
+  try {
+    const response = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
+    if (!response.ok) {
+      return [];
+    }
+
+    const details = await response.json();
+    const moveList: MoveItem[] = [];
+
+    if (details.moves) {
+      for (let i = 0; i < details.moves.length; i++) {
+        const moveEntry = details.moves[i];
+        const moveName = moveEntry.move.name.replace(/-/g, " ");
+        let foundLevel: number | null = null;
+
+        if (moveEntry.version_group_details) {
+          for (let j = 0; j < moveEntry.version_group_details.length; j++) {
+            const detail = moveEntry.version_group_details[j];
+            if (
+              detail.move_learn_method &&
+              detail.move_learn_method.name === "level-up"
+            ) {
+              const lvl = Number(detail.level_learned_at);
+              if (foundLevel === null || lvl < foundLevel) {
+                foundLevel = lvl;
+              }
+            }
+          }
+        }
+
+        if (foundLevel !== null) {
+          let alreadyExists = false;
+          for (let k = 0; k < moveList.length; k++) {
+            if (moveList[k].name === moveName) {
+              alreadyExists = true;
+              break;
+            }
+          }
+
+          if (!alreadyExists) {
+            moveList.push({
+              name: moveName,
+              level: foundLevel,
+            });
+          }
+        }
+      }
+    }
+
+    for (let i = 0; i < moveList.length; i++) {
+      for (let j = i + 1; j < moveList.length; j++) {
+        if (moveList[j].level < moveList[i].level) {
+          const temp = moveList[i];
+          moveList[i] = moveList[j];
+          moveList[j] = temp;
+        }
+      }
+    }
+
+    return moveList;
+  } catch (error) {
+    console.error("Error fetching Pokémon moves:", error);
     return [];
   }
 };

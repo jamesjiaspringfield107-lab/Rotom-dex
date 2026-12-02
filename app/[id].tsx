@@ -18,11 +18,13 @@ import {
   getPokemonCryUrl,
   getPokemonEvolutionChain,
   getPokemonGlobalDescription,
+  getPokemonLevelUpMoves,
   getPokemonStats,
 } from "../service/pokemonAPI";
 import {
   AbilityItem,
   EvolutionStage,
+  MoveItem,
   PokemonBaseInfo,
   StatItem,
 } from "../types/pokemon";
@@ -64,13 +66,15 @@ export default function PokemonDetailWIPScreen() {
   const [activeTab, setActiveTab] = useState<DetailTab>("overview");
   const [cryUrl, setCryUrl] = useState<string | null>(null);
   const player = useAudioPlayer(null);
-
-  /* [EVOLUTION STATE]
-   * Function: Stores the fetched Gen 1 evolution stages and loading indicator for the Evolution tab.
-   * Why added: Lets the Evolution tab render stage cards cleanly once PokéAPI returns the chain.
-   */
   const [evolutions, setEvolutions] = useState<EvolutionStage[]>([]);
   const [loadingEvolutions, setLoadingEvolutions] = useState<boolean>(true);
+
+  /* [MOVE LIST STATE]
+   * Function: Stores fetched level-up moves and loading state for the Move List tab.
+   * Why added: Lets the Move List tab show a loading indicator and render sorted moves once fetched.
+   */
+  const [moves, setMoves] = useState<MoveItem[]>([]);
+  const [loadingMoves, setLoadingMoves] = useState<boolean>(true);
 
   useEffect(() => {
     const fetchDetails = async () => {
@@ -80,6 +84,7 @@ export default function PokemonDetailWIPScreen() {
         setLoadingBaseInfo(false);
         setLoadingStats(false);
         setLoadingEvolutions(false);
+        setLoadingMoves(false);
         setCryUrl(null);
         return;
       }
@@ -107,14 +112,19 @@ export default function PokemonDetailWIPScreen() {
       const cryResult = await getPokemonCryUrl(id);
       setCryUrl(cryResult);
 
-      /* [FETCH EVOLUTION IN EFFECT]
-       * Function: Loads the Gen 1 evolution stages for the active Pokémon id.
-       * Why added: Updates the Evolution tab whenever the user opens or switches Pokémon.
-       */
       setLoadingEvolutions(true);
       const evolutionResult = await getPokemonEvolutionChain(id);
       setEvolutions(evolutionResult);
       setLoadingEvolutions(false);
+
+      /* [FETCH MOVES IN EFFECT]
+       * Function: Loads level-up moves for the active Pokémon id.
+       * Why added: Updates the Move List tab whenever the user opens or switches Pokémon.
+       */
+      setLoadingMoves(true);
+      const moveResult = await getPokemonLevelUpMoves(id);
+      setMoves(moveResult);
+      setLoadingMoves(false);
     };
 
     fetchDetails();
@@ -143,10 +153,6 @@ export default function PokemonDetailWIPScreen() {
     }
   };
 
-  /* [EVOLUTION NAVIGATION HANDLER]
-   * Function: Navigates to the tapped evolution stage's detail screen if it isn't already the active Pokémon.
-   * Why added: Lets users tap through Bulbasaur -> Ivysaur -> Venusaur directly inside the Evolution tab.
-   */
   const handleSelectEvolution = (stage: EvolutionStage) => {
     if (String(stage.id) === String(id)) {
       return;
@@ -400,10 +406,6 @@ export default function PokemonDetailWIPScreen() {
               </View>
             </View>
           ) : activeTab === "evolution" ? (
-            /* [EVOLUTION TAB CONTENT]
-             * Function: Displays the Pokémon's Gen 1 evolution stages with condition badges and tap navigation.
-             * Why added: Replaces the Evolution WIP placeholder with real PokéAPI evolution data.
-             */
             <View style={styles.innerBox}>
               <Text style={styles.sectionTitle}>Evolution Chain</Text>
               {loadingEvolutions ? (
@@ -461,11 +463,31 @@ export default function PokemonDetailWIPScreen() {
               )}
             </View>
           ) : (
+            /* [MOVE LIST TAB CONTENT]
+             * Function: Displays level-up moves in clean inner boxes with their level learned badge.
+             * Why added: Replaces the Move List WIP placeholder with real PokéAPI move data.
+             */
             <View style={styles.innerBox}>
-              <Text style={styles.sectionTitle}>Move List</Text>
-              <Text style={styles.wipPlaceholderText}>
-                Placeholder still in WIP
-              </Text>
+              <Text style={styles.sectionTitle}>Level-Up Moves</Text>
+              {loadingMoves ? (
+                <ActivityIndicator size="small" color="#ff3b30" />
+              ) : moves.length > 0 ? (
+                <View style={styles.moveList}>
+                  {moves.map((move) => (
+                    <View
+                      key={`${move.name}-${move.level}`}
+                      style={styles.moveRowBox}
+                    >
+                      <Text style={styles.moveName}>{move.name}</Text>
+                      <Text style={styles.moveLevelBadge}>
+                        Lv. {move.level}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : (
+                <Text style={styles.emptyText}>No move data available.</Text>
+              )}
             </View>
           )}
         </View>
@@ -594,11 +616,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#e5e5ea",
   },
-  wipPlaceholderText: {
-    fontSize: 14,
-    color: "#636366",
-    fontStyle: "italic",
-  },
   sectionTitle: {
     fontSize: 15,
     fontWeight: "bold",
@@ -704,7 +721,6 @@ const styles = StyleSheet.create({
     color: "#1c1c1e",
     textAlign: "right",
   },
-  /* [EVOLUTION CARD STYLES] */
   evoList: {
     gap: 10,
   },
@@ -761,6 +777,36 @@ const styles = StyleSheet.create({
     color: "#636366",
     textTransform: "capitalize",
     marginTop: 2,
+  },
+  /* [MOVE LIST STYLES] */
+  moveList: {
+    gap: 8,
+  },
+  moveRowBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#ffffff",
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: "#e5e5ea",
+  },
+  moveName: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#1c1c1e",
+    textTransform: "capitalize",
+  },
+  moveLevelBadge: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: "#3a3a3c",
+    backgroundColor: "#f2f2f7",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
   },
   emptyText: {
     fontSize: 13,
