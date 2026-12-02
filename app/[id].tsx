@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useAudioPlayer } from "expo-audio";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -16,10 +16,16 @@ import {
   getPokemonAbilities,
   getPokemonBaseInfo,
   getPokemonCryUrl,
+  getPokemonEvolutionChain,
   getPokemonGlobalDescription,
   getPokemonStats,
 } from "../service/pokemonAPI";
-import { AbilityItem, PokemonBaseInfo, StatItem } from "../types/pokemon";
+import {
+  AbilityItem,
+  EvolutionStage,
+  PokemonBaseInfo,
+  StatItem,
+} from "../types/pokemon";
 
 type DetailTab = "overview" | "evolution" | "moves";
 
@@ -56,13 +62,15 @@ export default function PokemonDetailWIPScreen() {
   const [stats, setStats] = useState<StatItem[]>([]);
   const [loadingStats, setLoadingStats] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<DetailTab>("overview");
-
-  /* [CRY STATE & AUDIO PLAYER]
-   * Function: Holds the Pokémon's cry audio URL and creates a managed audio player hook.
-   * Why added: Enables real cry audio playback while letting expo-audio clean up resources on unmount.
-   */
   const [cryUrl, setCryUrl] = useState<string | null>(null);
   const player = useAudioPlayer(null);
+
+  /* [EVOLUTION STATE]
+   * Function: Stores the fetched Gen 1 evolution stages and loading indicator for the Evolution tab.
+   * Why added: Lets the Evolution tab render stage cards cleanly once PokéAPI returns the chain.
+   */
+  const [evolutions, setEvolutions] = useState<EvolutionStage[]>([]);
+  const [loadingEvolutions, setLoadingEvolutions] = useState<boolean>(true);
 
   useEffect(() => {
     const fetchDetails = async () => {
@@ -71,6 +79,7 @@ export default function PokemonDetailWIPScreen() {
         setLoadingDescription(false);
         setLoadingBaseInfo(false);
         setLoadingStats(false);
+        setLoadingEvolutions(false);
         setCryUrl(null);
         return;
       }
@@ -95,12 +104,17 @@ export default function PokemonDetailWIPScreen() {
       setStats(statResult);
       setLoadingStats(false);
 
-      /* [FETCH CRY IN EFFECT]
-       * Function: Loads the cry audio URL for the selected Pokémon id.
-       * Why added: Keeps the cry ready whenever the user taps the Cry button.
-       */
       const cryResult = await getPokemonCryUrl(id);
       setCryUrl(cryResult);
+
+      /* [FETCH EVOLUTION IN EFFECT]
+       * Function: Loads the Gen 1 evolution stages for the active Pokémon id.
+       * Why added: Updates the Evolution tab whenever the user opens or switches Pokémon.
+       */
+      setLoadingEvolutions(true);
+      const evolutionResult = await getPokemonEvolutionChain(id);
+      setEvolutions(evolutionResult);
+      setLoadingEvolutions(false);
     };
 
     fetchDetails();
@@ -113,10 +127,6 @@ export default function PokemonDetailWIPScreen() {
     );
   };
 
-  /* [PLAY CRY HANDLER]
-   * Function: Loads cryUrl into the audio player, rewinds to 0s, and starts playback.
-   * Why added: Replaces the WIP Cry alert with actual sound and supports replaying on repeated taps.
-   */
   const handlePlayCry = async () => {
     if (!cryUrl) {
       Alert.alert("Cry Unavailable", "No cry audio found for this Pokémon.");
@@ -131,6 +141,25 @@ export default function PokemonDetailWIPScreen() {
       console.error("Error playing Pokémon cry:", error);
       Alert.alert("Playback Error", "Could not play Pokémon cry right now.");
     }
+  };
+
+  /* [EVOLUTION NAVIGATION HANDLER]
+   * Function: Navigates to the tapped evolution stage's detail screen if it isn't already the active Pokémon.
+   * Why added: Lets users tap through Bulbasaur -> Ivysaur -> Venusaur directly inside the Evolution tab.
+   */
+  const handleSelectEvolution = (stage: EvolutionStage) => {
+    if (String(stage.id) === String(id)) {
+      return;
+    }
+
+    router.push({
+      pathname: "/[id]",
+      params: {
+        id: String(stage.id),
+        name: stage.name,
+        imageUrl: stage.imageUrl,
+      },
+    });
   };
 
   let totalStats = 0;
@@ -370,11 +399,70 @@ export default function PokemonDetailWIPScreen() {
                 )}
               </View>
             </View>
+          ) : activeTab === "evolution" ? (
+            /* [EVOLUTION TAB CONTENT]
+             * Function: Displays the Pokémon's Gen 1 evolution stages with condition badges and tap navigation.
+             * Why added: Replaces the Evolution WIP placeholder with real PokéAPI evolution data.
+             */
+            <View style={styles.innerBox}>
+              <Text style={styles.sectionTitle}>Evolution Chain</Text>
+              {loadingEvolutions ? (
+                <ActivityIndicator size="small" color="#ff3b30" />
+              ) : evolutions.length > 1 ? (
+                <View style={styles.evoList}>
+                  {evolutions.map((stage) => {
+                    const isCurrent = String(stage.id) === String(id);
+                    const stageNumber = `#${stage.id.toString().padStart(3, "0")}`;
+
+                    return (
+                      <TouchableOpacity
+                        key={stage.id}
+                        style={[
+                          styles.evoCard,
+                          isCurrent && styles.currentEvoCard,
+                        ]}
+                        onPress={() => handleSelectEvolution(stage)}
+                        activeOpacity={isCurrent ? 1 : 0.7}
+                      >
+                        <Image
+                          source={{ uri: stage.imageUrl }}
+                          style={styles.evoImg}
+                        />
+
+                        <View style={styles.evoInfo}>
+                          <View style={styles.evoTopRow}>
+                            <Text style={styles.evoNumber}>{stageNumber}</Text>
+                            {isCurrent && (
+                              <Text style={styles.currentBadge}>Current</Text>
+                            )}
+                          </View>
+
+                          <Text style={styles.evoName}>{stage.name}</Text>
+                          <Text style={styles.evoTrigger}>
+                            {stage.triggerText}
+                          </Text>
+                        </View>
+
+                        {!isCurrent && (
+                          <Ionicons
+                            name="chevron-forward"
+                            size={18}
+                            color="#8e8e93"
+                          />
+                        )}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              ) : (
+                <Text style={styles.emptyText}>
+                  This Pokémon does not evolve in Generation I.
+                </Text>
+              )}
+            </View>
           ) : (
             <View style={styles.innerBox}>
-              <Text style={styles.sectionTitle}>
-                {activeTab === "evolution" ? "Evolution" : "Move List"}
-              </Text>
+              <Text style={styles.sectionTitle}>Move List</Text>
               <Text style={styles.wipPlaceholderText}>
                 Placeholder still in WIP
               </Text>
@@ -615,6 +703,64 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     color: "#1c1c1e",
     textAlign: "right",
+  },
+  /* [EVOLUTION CARD STYLES] */
+  evoList: {
+    gap: 10,
+  },
+  evoCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#ffffff",
+    borderRadius: 12,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: "#e5e5ea",
+    gap: 12,
+  },
+  currentEvoCard: {
+    borderColor: "#ff3b30",
+    backgroundColor: "#fff5f5",
+  },
+  evoImg: {
+    width: 58,
+    height: 58,
+  },
+  evoInfo: {
+    flex: 1,
+  },
+  evoTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  evoNumber: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: "#636366",
+  },
+  currentBadge: {
+    fontSize: 10,
+    fontWeight: "bold",
+    color: "#ff3b30",
+    backgroundColor: "#ffe5e5",
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 6,
+  },
+  evoName: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#1c1c1e",
+    textTransform: "capitalize",
+    marginTop: 2,
+  },
+  evoTrigger: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#636366",
+    textTransform: "capitalize",
+    marginTop: 2,
   },
   emptyText: {
     fontSize: 13,

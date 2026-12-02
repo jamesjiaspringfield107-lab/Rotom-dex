@@ -23,3 +23,10 @@ export interface StatItem {
   name: string;
   baseStat: number;
 }
+
+export interface EvolutionStage {
+  id: number;
+  name: string;
+  imageUrl: string;
+  triggerText: string;
+}

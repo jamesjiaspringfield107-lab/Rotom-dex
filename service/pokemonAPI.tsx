@@ -1,5 +1,6 @@
 import {
   AbilityItem,
+  EvolutionStage,
   PokemonBaseInfo,
   PokemonData,
   StatItem,
@@ -231,5 +232,87 @@ export const getPokemonCryUrl = async (id: string): Promise<string | null> => {
   } catch (error) {
     console.error("Error fetching Pokémon cry:", error);
     return null;
+  }
+};
+
+const formatEvolutionTrigger = (detailsList: any[]): string => {
+  if (!detailsList || detailsList.length === 0) {
+    return "Base Form";
+  }
+
+  const detail = detailsList[0];
+
+  if (detail.min_level) {
+    return `Level ${detail.min_level}`;
+  }
+  if (detail.item && detail.item.name) {
+    return `Use ${detail.item.name.replace(/-/g, " ")}`;
+  }
+  if (detail.trigger && detail.trigger.name === "trade") {
+    return "Trade";
+  }
+  if (detail.min_happiness) {
+    return "High Friendship";
+  }
+  if (detail.trigger && detail.trigger.name) {
+    return detail.trigger.name.replace(/-/g, " ");
+  }
+
+  return "Evolve";
+};
+
+export const getPokemonEvolutionChain = async (
+  id: string,
+): Promise<EvolutionStage[]> => {
+  try {
+    const speciesRes = await fetch(
+      `https://pokeapi.co/api/v2/pokemon-species/${id}`,
+    );
+    if (!speciesRes.ok) {
+      return [];
+    }
+
+    const species = await speciesRes.json();
+    if (!species.evolution_chain || !species.evolution_chain.url) {
+      return [];
+    }
+
+    const chainRes = await fetch(species.evolution_chain.url);
+    if (!chainRes.ok) {
+      return [];
+    }
+
+    const chainData = await chainRes.json();
+    const stages: EvolutionStage[] = [];
+
+    const walkChain = (node: any) => {
+      if (!node || !node.species) {
+        return;
+      }
+
+      const urlParts = node.species.url.split("/").filter(Boolean);
+      const speciesId = Number(urlParts[urlParts.length - 1]);
+
+      if (speciesId <= 151) {
+        stages.push({
+          id: speciesId,
+          name: node.species.name,
+          imageUrl: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${speciesId}.png`,
+          triggerText: formatEvolutionTrigger(node.evolution_details),
+        });
+      }
+
+      if (node.evolves_to && node.evolves_to.length > 0) {
+        for (let i = 0; i < node.evolves_to.length; i++) {
+          walkChain(node.evolves_to[i]);
+        }
+      }
+    };
+
+    walkChain(chainData.chain);
+    return stages;
+  } catch (error) {
+    console.error("Error fetching Pokémon evolution chain:", error);
+    return [];
   }
 };
