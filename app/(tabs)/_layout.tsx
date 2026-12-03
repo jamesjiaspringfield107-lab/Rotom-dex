@@ -86,13 +86,6 @@ export default function Layout() {
               >
                 <Ionicons name="filter-outline" size={20} color="#000000" />
               </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.headerButton}
-                onPress={() => handleWipAlert("Menu Options")}
-              >
-                <Entypo name="dots-three-vertical" size={22} color="#000000" />
-              </TouchableOpacity>
             </View>
           ),
         }}
