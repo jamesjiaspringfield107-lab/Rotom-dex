@@ -1,4 +1,4 @@
-import { Entypo, Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { Alert, StyleSheet, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,14 +21,6 @@ export default function Layout() {
         headerTitleStyle: {
           fontWeight: "bold",
         },
-        headerRight: () => (
-          <TouchableOpacity
-            style={styles.headerButton_default}
-            onPress={() => handleWipAlert("Menu Options")}
-          >
-            <Entypo name="dots-three-vertical" size={22} color="#000000" />
-          </TouchableOpacity>
-        ),
 
         tabBarInactiveTintColor: "#000000",
         tabBarActiveBackgroundColor: "#dcd5d5",
@@ -123,12 +115,6 @@ export default function Layout() {
 }
 
 const styles = StyleSheet.create({
-  headerButton_default: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    justifyContent: "center",
-    alignItems: "center",
-  },
   headerButton: {
     paddingHorizontal: 8,
     paddingVertical: 4,
