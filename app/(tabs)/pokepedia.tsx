@@ -1,4 +1,4 @@
-import { FontAwesome6 } from "@expo/vector-icons";
+import { FontAwesome6, Ionicons } from "@expo/vector-icons";
 import { Href, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -22,6 +22,7 @@ export default function PokepediaScreen() {
   // ==========================================
   const [pokemonList, setPokemonList] = useState<PokemonData[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [isListView, setIsListView] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const router = useRouter();
@@ -100,11 +101,11 @@ export default function PokepediaScreen() {
   );
 
   // ==========================================
-  // Rendering Individual Pokémon Card Component
+  // Rendering Individual Pokémon Card / Row
   // ==========================================
   const renderPokemonCard = ({ item }: { item: PokemonData }) => (
     <TouchableOpacity
-      style={styles.card}
+      style={[styles.card, isListView && styles.listCard]}
       activeOpacity={0.7}
       onPress={() =>
         router.push({
@@ -113,21 +114,33 @@ export default function PokepediaScreen() {
         } as Href)
       }
     >
-      <Text style={styles.cardId}>#{item.id.toString().padStart(3, "0")}</Text>
+      <Image
+        source={{ uri: item.imageUrl }}
+        style={[styles.cardImage, isListView && styles.listImage]}
+      />
 
-      <Image source={{ uri: item.imageUrl }} style={styles.cardImage} />
+      <View style={isListView ? styles.listBody : styles.gridBody}>
+        <Text style={[styles.cardId, isListView && styles.listId]}>
+          #{item.id.toString().padStart(3, "0")}
+        </Text>
 
-      <Text style={styles.cardName}>{item.name}</Text>
+        <Text style={[styles.cardName, isListView && styles.listName]}>
+          {item.name}
+        </Text>
 
-      <View style={styles.typesContainer}>
-        {item.types?.map((type) => (
-          <View
-            key={type}
-            style={[styles.typeBadge, { backgroundColor: getTypeColor(type) }]}
-          >
-            <Text style={styles.typeText}>{type}</Text>
-          </View>
-        ))}
+        <View style={[styles.typesContainer, isListView && styles.listTypes]}>
+          {item.types?.map((type) => (
+            <View
+              key={type}
+              style={[
+                styles.typeBadge,
+                { backgroundColor: getTypeColor(type) },
+              ]}
+            >
+              <Text style={styles.typeText}>{type}</Text>
+            </View>
+          ))}
+        </View>
       </View>
     </TouchableOpacity>
   );
@@ -137,27 +150,36 @@ export default function PokepediaScreen() {
   // ==========================================
   return (
     <View style={styles.container}>
-      {/* Search Bar */}
-      <View style={styles.searchContainer}>
-        <TextInput
-          placeholder="Search a Pokémon..."
-          placeholderTextColor="#888888"
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          style={styles.searchInput}
-        />
-        {searchQuery.length > 0 && (
-          <TouchableOpacity
-            onPress={() => setSearchQuery("")}
-            style={styles.ClearButton}
-          >
-            <FontAwesome6
-              name="xmark-circle"
-              size={21}
-              color="#888888"
-            ></FontAwesome6>
-          </TouchableOpacity>
-        )}
+      {/* Search Bar + View Mode Toggle */}
+      <View style={styles.topControls}>
+        <View style={styles.searchContainer}>
+          <TextInput
+            placeholder="Search a Pokémon..."
+            placeholderTextColor="#888888"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            style={styles.searchInput}
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity
+              onPress={() => setSearchQuery("")}
+              style={styles.ClearButton}
+            >
+              <FontAwesome6 name="xmark-circle" size={21} color="#888888" />
+            </TouchableOpacity>
+          )}
+        </View>
+
+        <TouchableOpacity
+          style={styles.viewToggleBtn}
+          onPress={() => setIsListView((prev) => !prev)}
+        >
+          <Ionicons
+            name={isListView ? "grid-outline" : "list-outline"}
+            size={22}
+            color="#333333"
+          />
+        </TouchableOpacity>
       </View>
 
       {/* Main FlatList Lazy-Loaded Content */}
@@ -181,11 +203,12 @@ export default function PokepediaScreen() {
         </View>
       ) : (
         <FlatList
+          key={isListView ? "list" : "grid"}
           data={filteredPokemon}
           renderItem={renderPokemonCard}
           keyExtractor={(item) => item.id.toString()}
-          numColumns={2}
-          columnWrapperStyle={styles.columnWrapper}
+          numColumns={isListView ? 1 : 2}
+          columnWrapperStyle={isListView ? undefined : styles.columnWrapper}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           initialNumToRender={10}
@@ -209,7 +232,7 @@ export default function PokepediaScreen() {
 }
 
 // ==========================================
-// STEP 5: Stylesheet Definition
+// Stylesheet Definition
 // ==========================================
 const styles = StyleSheet.create({
   container: {
@@ -217,13 +240,19 @@ const styles = StyleSheet.create({
     backgroundColor: "#ffffff",
     paddingTop: 20,
   },
+  topControls: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginHorizontal: 16,
+    marginBottom: 12,
+    gap: 8,
+  },
   searchContainer: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#ffffff",
     borderRadius: 16,
-    marginHorizontal: 16,
-    marginBottom: 10,
     borderWidth: 1.5,
     borderColor: "#e5e5ea",
     shadowColor: "#000000",
@@ -231,6 +260,13 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 8,
     elevation: 4,
+  },
+  viewToggleBtn: {
+    backgroundColor: "#f2f2f7",
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#e5e5ea",
   },
   searchInput: {
     flex: 1,
@@ -256,6 +292,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 16,
   },
+  listCard: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 12,
+    gap: 14,
+  },
+  gridBody: {
+    width: "100%",
+    alignItems: "center",
+  },
+  listBody: {
+    flex: 1,
+    alignItems: "flex-start",
+  },
   cardId: {
     alignSelf: "flex-end",
     fontSize: 12,
@@ -266,10 +317,19 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 4,
   },
+  listId: {
+    alignSelf: "flex-start",
+    marginBottom: 4,
+  },
   cardImage: {
     width: 94,
     height: 94,
     marginVertical: 8,
+  },
+  listImage: {
+    width: 68,
+    height: 68,
+    marginVertical: 0,
   },
   cardName: {
     fontSize: 16,
@@ -278,12 +338,20 @@ const styles = StyleSheet.create({
     marginTop: 4,
     textTransform: "capitalize",
   },
+  listName: {
+    marginTop: 0,
+    fontSize: 17,
+  },
   typesContainer: {
     flexDirection: "row",
     gap: 6,
     marginTop: 8,
     flexWrap: "wrap",
     justifyContent: "center",
+  },
+  listTypes: {
+    justifyContent: "flex-start",
+    marginTop: 6,
   },
   typeBadge: {
     paddingHorizontal: 10,
