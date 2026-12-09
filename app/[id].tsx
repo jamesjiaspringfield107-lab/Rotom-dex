@@ -20,6 +20,8 @@ import {
   getPokemonLevelUpMoves,
   getPokemonStats,
 } from "../service/pokemonAPI";
+// Favorites storage helpers
+import { isPokemonFavorited, toggleFavoritePokemon } from "../service/storage";
 import { styles } from "../styles/pokemonDetail.styles";
 import {
   AbilityItem,
@@ -31,6 +33,7 @@ import {
 
 type DetailTab = "overview" | "evolution" | "moves";
 
+// Formats PokéAPI stat keys into short labels
 const formatStatLabel = (statName: string): string => {
   if (statName === "hp") {
     return "HP";
@@ -55,6 +58,7 @@ export default function PokemonDetailWIPScreen() {
     imageUrl?: string;
   }>();
 
+  // Detail screen state
   const [abilities, setAbilities] = useState<AbilityItem[]>([]);
   const [loadingAbilities, setLoadingAbilities] = useState<boolean>(true);
   const [description, setDescription] = useState<string>("");
@@ -71,6 +75,10 @@ export default function PokemonDetailWIPScreen() {
   const [moves, setMoves] = useState<MoveItem[]>([]);
   const [loadingMoves, setLoadingMoves] = useState<boolean>(true);
 
+  // Tracks whether this Pokémon is currently saved in favorites
+  const [isFavorited, setIsFavorited] = useState<boolean>(false);
+
+  // Fetches detail data and favorite status whenever the Pokémon ID changes
   useEffect(() => {
     const fetchDetails = async () => {
       if (!id) {
@@ -80,9 +88,14 @@ export default function PokemonDetailWIPScreen() {
         setLoadingStats(false);
         setLoadingEvolutions(false);
         setLoadingMoves(false);
+        setIsFavorited(false);
         setCryUrl(null);
         return;
       }
+
+      // Check saved favorite status for this Pokémon
+      const favStatus = await isPokemonFavorited(Number(id));
+      setIsFavorited(favStatus);
 
       setLoadingAbilities(true);
       const abilityResult = await getPokemonAbilities(id);
@@ -121,6 +134,7 @@ export default function PokemonDetailWIPScreen() {
     fetchDetails();
   }, [id]);
 
+  // Shows WIP alert for features still in development (such as Collection)
   const wipAlrt = (Actionname: string) => {
     Alert.alert(
       `The ${Actionname} is WIP`,
@@ -128,6 +142,27 @@ export default function PokemonDetailWIPScreen() {
     );
   };
 
+  // Toggles this Pokémon in AsyncStorage favorites and updates button state
+  const handleToggleFavorite = async () => {
+    if (!id) {
+      return;
+    }
+
+    const numericId = Number(id);
+    const resolvedImage =
+      imageUrl ||
+      `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${numericId}.png`;
+
+    const saved = await toggleFavoritePokemon({
+      id: numericId,
+      name: name || `Pokemon #${numericId}`,
+      imageUrl: resolvedImage,
+    });
+
+    setIsFavorited(saved);
+  };
+
+  // Plays the Pokémon cry audio using expo-audio
   const handlePlayCry = async () => {
     if (!cryUrl) {
       Alert.alert("Cry Unavailable", "No cry audio found for this Pokémon.");
@@ -144,6 +179,7 @@ export default function PokemonDetailWIPScreen() {
     }
   };
 
+  // Navigates to another stage in the evolution chain on tap
   const handleSelectEvolution = (stage: EvolutionStage) => {
     if (String(stage.id) === String(id)) {
       return;
@@ -159,6 +195,7 @@ export default function PokemonDetailWIPScreen() {
     });
   };
 
+  // Calculates total base stats
   let totalStats = 0;
   for (let i = 0; i < stats.length; i++) {
     totalStats = totalStats + stats[i].baseStat;
@@ -172,7 +209,7 @@ export default function PokemonDetailWIPScreen() {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Hero Header Card (Brief Info) */}
+      {/* Hero Header Card */}
       <View style={styles.heroCard}>
         <Text style={styles.dexBadge}>{formattedNumber}</Text>
 
@@ -191,13 +228,20 @@ export default function PokemonDetailWIPScreen() {
           <Text style={styles.PokemonName}>Unknown Pokemon</Text>
         )}
 
+        {/* Action buttons: Favorite (persisted), Collection (WIP), and Cry */}
         <View style={styles.IconRow}>
           <TouchableOpacity
             style={styles.actionBtn}
-            onPress={() => wipAlrt("Favorite")}
+            onPress={handleToggleFavorite}
           >
-            <Ionicons name="heart-outline" size={18} color="#ff3b30" />
-            <Text style={styles.actionLabel}>Favorite</Text>
+            <Ionicons
+              name={isFavorited ? "heart" : "heart-outline"}
+              size={18}
+              color="#ff3b30"
+            />
+            <Text style={styles.actionLabel}>
+              {isFavorited ? "Favorited" : "Favorite"}
+            </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -215,7 +259,7 @@ export default function PokemonDetailWIPScreen() {
         </View>
       </View>
 
-      {/* Outer Unified Tab Box */}
+      {/* Tabbed Detail Section */}
       <View style={styles.tabContainerCard}>
         <View style={styles.tabBar}>
           <TouchableOpacity
@@ -275,7 +319,7 @@ export default function PokemonDetailWIPScreen() {
         <View style={styles.tabBody}>
           {activeTab === "overview" ? (
             <View style={styles.innerBoxGroup}>
-              {/* Inner Box 1: Pokédex Entry */}
+              {/* Pokédex Entry */}
               <View style={styles.innerBox}>
                 <Text style={styles.sectionTitle}>Pokédex Entry</Text>
                 {loadingDescription ? (
@@ -285,7 +329,7 @@ export default function PokemonDetailWIPScreen() {
                 )}
               </View>
 
-              {/* Inner Box 2: Base Info (2x2 Mini-Boxes Inside) */}
+              {/* Base Info */}
               <View style={styles.innerBox}>
                 <Text style={styles.sectionTitle}>Base Info</Text>
                 {loadingBaseInfo ? (
@@ -325,7 +369,7 @@ export default function PokemonDetailWIPScreen() {
                 )}
               </View>
 
-              {/* Inner Box 3: Abilities */}
+              {/* Abilities */}
               <View style={styles.innerBox}>
                 <Text style={styles.sectionTitle}>Abilities</Text>
                 {loadingAbilities ? (
@@ -354,7 +398,7 @@ export default function PokemonDetailWIPScreen() {
                 )}
               </View>
 
-              {/* Inner Box 4: Base Stats */}
+              {/* Base Stats */}
               <View style={styles.innerBox}>
                 <Text style={styles.sectionTitle}>Base Stats</Text>
                 {loadingStats ? (
@@ -397,6 +441,7 @@ export default function PokemonDetailWIPScreen() {
               </View>
             </View>
           ) : activeTab === "evolution" ? (
+            /* Evolution Chain Tab */
             <View style={styles.innerBox}>
               <Text style={styles.sectionTitle}>Evolution Chain</Text>
               {loadingEvolutions ? (
@@ -454,6 +499,7 @@ export default function PokemonDetailWIPScreen() {
               )}
             </View>
           ) : (
+            /* Move List Tab */
             <View style={styles.innerBox}>
               <Text style={styles.sectionTitle}>Level-Up Moves</Text>
               {loadingMoves ? (
