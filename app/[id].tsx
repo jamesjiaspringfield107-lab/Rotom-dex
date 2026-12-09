@@ -1,559 +1,265 @@
-import { Ionicons } from "@expo/vector-icons";
-import { useAudioPlayer } from "expo-audio";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  Image,
   ScrollView,
+  StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
-import {
-  getPokemonAbilities,
-  getPokemonBaseInfo,
-  getPokemonCryUrl,
-  getPokemonEvolutionChain,
-  getPokemonGlobalDescription,
-  getPokemonLevelUpMoves,
-  getPokemonStats,
-} from "../service/pokemonAPI";
-// Favorites and Collection storage helpers
-import {
-  isPokemonFavorited,
-  isPokemonInCollection,
-  toggleCollectionPokemon,
-  toggleFavoritePokemon,
-} from "../service/storage";
-import { styles } from "../styles/pokemonDetail.styles";
-import {
-  AbilityItem,
-  EvolutionStage,
-  MoveItem,
-  PokemonBaseInfo,
-  StatItem,
-} from "../types/pokemon";
 
-type DetailTab = "overview" | "evolution" | "moves";
+// Replace these imports with your actual API helper, types, storage, and expo-audio setup
+// import { getPokemonDetailById } from "../services/pokemonApi";
+// import { PokemonDetail } from "../types/pokemon";
 
-// Formats PokéAPI stat keys into short labels
-const formatStatLabel = (statName: string): string => {
-  if (statName === "hp") {
-    return "HP";
-  } else if (statName === "attack") {
-    return "ATK";
-  } else if (statName === "defense") {
-    return "DEF";
-  } else if (statName === "special-attack") {
-    return "SP. ATK";
-  } else if (statName === "special-defense") {
-    return "SP. DEF";
-  } else if (statName === "speed") {
-    return "SPD";
-  }
-  return statName.toUpperCase();
-};
+export default function PokemonDetailScreen() {
+  // 1. Read the dynamic route parameter (e.g., "1" for Bulbasaur)
+  const { id } = useLocalSearchParams<{ id: string }>();
 
-export default function PokemonDetailWIPScreen() {
-  const { id, name, imageUrl } = useLocalSearchParams<{
-    id: string;
-    name: string;
-    imageUrl?: string;
-  }>();
+  // 2. Screen state for the loaded Pokemon and favorite status
+  const [pokemon, setPokemon] = useState<any>(null);
+  const [isFavorite, setIsFavorite] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(true);
 
-  // Detail screen state
-  const [abilities, setAbilities] = useState<AbilityItem[]>([]);
-  const [loadingAbilities, setLoadingAbilities] = useState<boolean>(true);
-  const [description, setDescription] = useState<string>("");
-  const [loadingDescription, setLoadingDescription] = useState<boolean>(true);
-  const [baseInfo, setBaseInfo] = useState<PokemonBaseInfo | null>(null);
-  const [loadingBaseInfo, setLoadingBaseInfo] = useState<boolean>(true);
-  const [stats, setStats] = useState<StatItem[]>([]);
-  const [loadingStats, setLoadingStats] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<DetailTab>("overview");
-  const [cryUrl, setCryUrl] = useState<string | null>(null);
-  const player = useAudioPlayer(null);
-  const [evolutions, setEvolutions] = useState<EvolutionStage[]>([]);
-  const [loadingEvolutions, setLoadingEvolutions] = useState<boolean>(true);
-  const [moves, setMoves] = useState<MoveItem[]>([]);
-  const [loadingMoves, setLoadingMoves] = useState<boolean>(true);
-
-  // Tracks whether this Pokémon is saved in Favorites or Collection
-  const [isFavorited, setIsFavorited] = useState<boolean>(false);
-  const [isCollected, setIsCollected] = useState<boolean>(false);
-
-  // Fetches detail data and saved states whenever the Pokémon ID changes
+  // 3. Load Pokemon details whenever `id` changes
   useEffect(() => {
-    const fetchDetails = async () => {
-      if (!id) {
-        setLoadingAbilities(false);
-        setLoadingDescription(false);
-        setLoadingBaseInfo(false);
-        setLoadingStats(false);
-        setLoadingEvolutions(false);
-        setLoadingMoves(false);
-        setIsFavorited(false);
-        setIsCollected(false);
-        setCryUrl(null);
-        return;
+    async function loadScreenData() {
+      if (!id) return;
+
+      setLoading(true);
+      try {
+        // Step A: Fetch Pokemon details (name, id, cry, description, overview, stats, evolutions)
+        // const data = await getPokemonDetailById(id);
+        // setPokemon(data);
+        // Step B: Check if this Pokemon is saved in favorites
+        // const saved = await isPokemonFavorited(id);
+        // setIsFavorite(saved);
+      } finally {
+        setLoading(false);
       }
+    }
 
-      const numericId = Number(id);
-
-      // Check saved Favorite and Collection statuses
-      const favStatus = await isPokemonFavorited(numericId);
-      const colStatus = await isPokemonInCollection(numericId);
-      setIsFavorited(favStatus);
-      setIsCollected(colStatus);
-
-      setLoadingAbilities(true);
-      const abilityResult = await getPokemonAbilities(id);
-      setAbilities(abilityResult);
-      setLoadingAbilities(false);
-
-      setLoadingDescription(true);
-      const descriptionResult = await getPokemonGlobalDescription(id);
-      setDescription(descriptionResult);
-      setLoadingDescription(false);
-
-      setLoadingBaseInfo(true);
-      const baseInfoResult = await getPokemonBaseInfo(id);
-      setBaseInfo(baseInfoResult);
-      setLoadingBaseInfo(false);
-
-      setLoadingStats(true);
-      const statResult = await getPokemonStats(id);
-      setStats(statResult);
-      setLoadingStats(false);
-
-      const cryResult = await getPokemonCryUrl(id);
-      setCryUrl(cryResult);
-
-      setLoadingEvolutions(true);
-      const evolutionResult = await getPokemonEvolutionChain(id);
-      setEvolutions(evolutionResult);
-      setLoadingEvolutions(false);
-
-      setLoadingMoves(true);
-      const moveResult = await getPokemonLevelUpMoves(id);
-      setMoves(moveResult);
-      setLoadingMoves(false);
-    };
-
-    fetchDetails();
+    loadScreenData();
   }, [id]);
 
-  // Toggles this Pokémon in AsyncStorage favorites and updates button state
-  const handleToggleFavorite = async () => {
-    if (!id) {
-      return;
-    }
+  // 4. Toggle favorite state and persist it
+  async function handleToggleFavorite() {
+    const nextValue = !isFavorite;
+    setIsFavorite(nextValue);
 
-    const numericId = Number(id);
-    const resolvedImage =
-      imageUrl ||
-      `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${numericId}.png`;
-
-    const saved = await toggleFavoritePokemon({
-      id: numericId,
-      name: name || `Pokemon #${numericId}`,
-      imageUrl: resolvedImage,
-    });
-
-    setIsFavorited(saved);
-  };
-
-  // Toggles this Pokémon in AsyncStorage collection and updates button state
-  const handleToggleCollection = async () => {
-    if (!id) {
-      return;
-    }
-
-    const numericId = Number(id);
-    const resolvedImage =
-      imageUrl ||
-      `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${numericId}.png`;
-
-    const saved = await toggleCollectionPokemon({
-      id: numericId,
-      name: name || `Pokemon #${numericId}`,
-      imageUrl: resolvedImage,
-    });
-
-    setIsCollected(saved);
-  };
-
-  // Plays the Pokémon cry audio using expo-audio
-  const handlePlayCry = async () => {
-    if (!cryUrl) {
-      Alert.alert("Cry Unavailable", "No cry audio found for this Pokémon.");
-      return;
-    }
-
-    try {
-      player.replace({ uri: cryUrl });
-      await player.seekTo(0);
-      player.play();
-    } catch (error) {
-      console.error("Error playing Pokémon cry:", error);
-      Alert.alert("Playback Error", "Could not play Pokémon cry right now.");
-    }
-  };
-
-  // Navigates to another stage in the evolution chain on tap
-  const handleSelectEvolution = (stage: EvolutionStage) => {
-    if (String(stage.id) === String(id)) {
-      return;
-    }
-
-    router.push({
-      pathname: "/[id]",
-      params: {
-        id: String(stage.id),
-        name: stage.name,
-        imageUrl: stage.imageUrl,
-      },
-    });
-  };
-
-  // Calculates total base stats
-  let totalStats = 0;
-  for (let i = 0; i < stats.length; i++) {
-    totalStats = totalStats + stats[i].baseStat;
+    // Save or remove `id` from your favorite storage here
+    // await setPokemonFavorite(id, nextValue);
   }
 
-  const formattedNumber = id ? `#${id.toString().padStart(3, "0")}` : "#???";
+  // 5. Play Pokemon cry using expo-audio
+  async function handlePlayCry() {
+    if (!pokemon?.cryUrl) return;
+
+    // Load and play `pokemon.cryUrl` with your expo-audio player helper
+  }
+
+  if (loading) {
+    return (
+      <View style={styles.centered}>
+        <Text>Loading Pokémon...</Text>
+      </View>
+    );
+  }
+
+  if (!pokemon) {
+    return (
+      <View style={styles.centered}>
+        <Text>Pokémon not found.</Text>
+      </View>
+    );
+  }
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Hero Header Card */}
-      <View style={styles.heroCard}>
-        <Text style={styles.dexBadge}>{formattedNumber}</Text>
+    <ScrollView contentContainerStyle={styles.container}>
+      {/* SECTION 1: Header (Name, ID, Favorite, Cry) */}
+      <View style={styles.headerRow}>
+        <View>
+          <Text style={styles.idText}>
+            #{String(pokemon.id).padStart(3, "0")}
+          </Text>
+          <Text style={styles.nameText}>{pokemon.name}</Text>
+        </View>
 
-        <Image
-          style={styles.PokemonImg}
-          source={
-            imageUrl
-              ? { uri: imageUrl }
-              : require("../assets/images/Rotom_Error_WIP.jpg")
-          }
-        />
+        <View style={styles.actionRow}>
+          <TouchableOpacity style={styles.actionBtn} onPress={handlePlayCry}>
+            <Text style={styles.actionText}>Cry</Text>
+          </TouchableOpacity>
 
-        {name ? (
-          <Text style={styles.PokemonName}>{name}</Text>
-        ) : (
-          <Text style={styles.PokemonName}>Unknown Pokemon</Text>
-        )}
-
-        {/* Action buttons: Favorite, Collection, and Cry */}
-        <View style={styles.IconRow}>
           <TouchableOpacity
             style={styles.actionBtn}
             onPress={handleToggleFavorite}
           >
-            <Ionicons
-              name={isFavorited ? "heart" : "heart-outline"}
-              size={18}
-              color="#ff3b30"
-            />
-            <Text style={styles.actionLabel}>
-              {isFavorited ? "Favorited" : "Favorite"}
+            <Text style={styles.actionText}>
+              {isFavorite ? "Favorited" : "Favorite"}
             </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.actionBtn}
-            onPress={handleToggleCollection}
-          >
-            <Ionicons
-              name={isCollected ? "albums" : "albums-outline"}
-              size={18}
-              color="#e88903"
-            />
-            <Text style={styles.actionLabel}>
-              {isCollected ? "Collected" : "Collection"}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.actionBtn} onPress={handlePlayCry}>
-            <Ionicons name="volume-high-outline" size={18} color="#3a3a3c" />
-            <Text style={styles.actionLabel}>Cry</Text>
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* Tabbed Detail Section */}
-      <View style={styles.tabContainerCard}>
-        <View style={styles.tabBar}>
-          <TouchableOpacity
-            style={[
-              styles.tabButton,
-              styles.tabDivider,
-              activeTab === "overview" && styles.activeTabButton,
-            ]}
-            onPress={() => setActiveTab("overview")}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                activeTab === "overview" && styles.activeTabText,
-              ]}
-            >
-              Overview
-            </Text>
-          </TouchableOpacity>
+      {/* SECTION 2: Description */}
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>Description</Text>
+        <Text style={styles.bodyText}>{pokemon.description}</Text>
+      </View>
 
-          <TouchableOpacity
-            style={[
-              styles.tabButton,
-              styles.tabDivider,
-              activeTab === "evolution" && styles.activeTabButton,
-            ]}
-            onPress={() => setActiveTab("evolution")}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                activeTab === "evolution" && styles.activeTabText,
-              ]}
-            >
-              Evolution
-            </Text>
-          </TouchableOpacity>
+      {/* SECTION 3: Overview (4 Square Boxes) */}
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>Overview</Text>
+        <View style={styles.overviewGrid}>
+          <View style={styles.overviewBox}>
+            <Text style={styles.boxLabel}>Type</Text>
+            <Text style={styles.boxValue}>{pokemon.types?.join(", ")}</Text>
+          </View>
 
-          <TouchableOpacity
-            style={[
-              styles.tabButton,
-              activeTab === "moves" && styles.activeTabButton,
-            ]}
-            onPress={() => setActiveTab("moves")}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                activeTab === "moves" && styles.activeTabText,
-              ]}
-            >
-              Move List
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.overviewBox}>
+            <Text style={styles.boxLabel}>Height</Text>
+            <Text style={styles.boxValue}>{pokemon.height}</Text>
+          </View>
+
+          <View style={styles.overviewBox}>
+            <Text style={styles.boxLabel}>Weight</Text>
+            <Text style={styles.boxValue}>{pokemon.weight}</Text>
+          </View>
+
+          <View style={styles.overviewBox}>
+            <Text style={styles.boxLabel}>Abilities</Text>
+            <Text style={styles.boxValue}>{pokemon.abilities?.join(", ")}</Text>
+          </View>
         </View>
+      </View>
 
-        <View style={styles.tabBody}>
-          {activeTab === "overview" ? (
-            <View style={styles.innerBoxGroup}>
-              {/* Pokédex Entry */}
-              <View style={styles.innerBox}>
-                <Text style={styles.sectionTitle}>Pokédex Entry</Text>
-                {loadingDescription ? (
-                  <ActivityIndicator size="small" color="#ff3b30" />
-                ) : (
-                  <Text style={styles.descriptionText}>{description}</Text>
-                )}
+      {/* SECTION 4: Base Stats */}
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>Base Stats</Text>
+        {pokemon.stats?.map((stat: { name: string; value: number }) => (
+          <View key={stat.name} style={styles.statRow}>
+            <Text style={styles.statName}>{stat.name}</Text>
+            <Text style={styles.statValue}>{stat.value}</Text>
+          </View>
+        ))}
+      </View>
+
+      {/* SECTION 5: Evolution */}
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>Evolution</Text>
+        <View style={styles.evolutionRow}>
+          {pokemon.evolutions?.map(
+            (evo: { id: string | number; name: string }) => (
+              <View key={evo.id} style={styles.evolutionItem}>
+                <Text style={styles.boxValue}>{evo.name}</Text>
               </View>
-
-              {/* Base Info */}
-              <View style={styles.innerBox}>
-                <Text style={styles.sectionTitle}>Base Info</Text>
-                {loadingBaseInfo ? (
-                  <ActivityIndicator size="small" color="#ff3b30" />
-                ) : baseInfo ? (
-                  <View style={styles.gridContainer}>
-                    <View style={styles.gridRow}>
-                      <View style={styles.miniInfoBox}>
-                        <Text style={styles.infoLabel}>Height</Text>
-                        <Text style={styles.infoValue}>{baseInfo.height}</Text>
-                      </View>
-
-                      <View style={styles.miniInfoBox}>
-                        <Text style={styles.infoLabel}>Weight</Text>
-                        <Text style={styles.infoValue}>{baseInfo.weight}</Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.gridRow}>
-                      <View style={styles.miniInfoBox}>
-                        <Text style={styles.infoLabel}>Introduced</Text>
-                        <Text style={styles.infoValue}>
-                          {baseInfo.generation}
-                        </Text>
-                      </View>
-
-                      <View style={styles.miniInfoBox}>
-                        <Text style={styles.infoLabel}>Category</Text>
-                        <Text style={styles.infoValue}>
-                          {baseInfo.category}
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-                ) : (
-                  <Text style={styles.emptyText}>No base info available.</Text>
-                )}
-              </View>
-
-              {/* Abilities */}
-              <View style={styles.innerBox}>
-                <Text style={styles.sectionTitle}>Abilities</Text>
-                {loadingAbilities ? (
-                  <ActivityIndicator size="small" color="#ff3b30" />
-                ) : abilities.length > 0 ? (
-                  <View style={styles.abilitiesWrap}>
-                    {abilities.map((ability) => (
-                      <View
-                        key={`${ability.name}-${ability.isHidden ? "hidden" : "standard"}`}
-                        style={[
-                          styles.abilityBadge,
-                          ability.isHidden && styles.hiddenAbilityBadge,
-                        ]}
-                      >
-                        <Text style={styles.abilityText}>{ability.name}</Text>
-                        {ability.isHidden && (
-                          <Text style={styles.hiddenBadgeText}>Hidden</Text>
-                        )}
-                      </View>
-                    ))}
-                  </View>
-                ) : (
-                  <Text style={styles.emptyText}>
-                    No ability data available.
-                  </Text>
-                )}
-              </View>
-
-              {/* Base Stats */}
-              <View style={styles.innerBox}>
-                <Text style={styles.sectionTitle}>Base Stats</Text>
-                {loadingStats ? (
-                  <ActivityIndicator size="small" color="#ff3b30" />
-                ) : stats.length > 0 ? (
-                  <View>
-                    {stats.map((stat) => {
-                      const rawPercent = Math.round(
-                        (stat.baseStat / 255) * 100,
-                      );
-                      const barPercent = rawPercent > 100 ? 100 : rawPercent;
-                      const barColor =
-                        stat.baseStat >= 80 ? "#34c759" : "#ff9500";
-
-                      return (
-                        <View key={stat.name} style={styles.statRow}>
-                          <Text style={styles.statLabel}>
-                            {formatStatLabel(stat.name)}
-                          </Text>
-                          <Text style={styles.statValue}>{stat.baseStat}</Text>
-                          <View style={styles.statBarTrack}>
-                            <View
-                              style={[
-                                styles.statBarFill,
-                                {
-                                  width: `${barPercent}%`,
-                                  backgroundColor: barColor,
-                                },
-                              ]}
-                            />
-                          </View>
-                        </View>
-                      );
-                    })}
-                    <Text style={styles.totalText}>Total: {totalStats}</Text>
-                  </View>
-                ) : (
-                  <Text style={styles.emptyText}>No stat data available.</Text>
-                )}
-              </View>
-            </View>
-          ) : activeTab === "evolution" ? (
-            /* Evolution Chain Tab */
-            <View style={styles.innerBox}>
-              <Text style={styles.sectionTitle}>Evolution Chain</Text>
-              {loadingEvolutions ? (
-                <ActivityIndicator size="small" color="#ff3b30" />
-              ) : evolutions.length > 1 ? (
-                <View style={styles.evoList}>
-                  {evolutions.map((stage) => {
-                    const isCurrent = String(stage.id) === String(id);
-                    const stageNumber = `#${stage.id.toString().padStart(3, "0")}`;
-
-                    return (
-                      <TouchableOpacity
-                        key={stage.id}
-                        style={[
-                          styles.evoCard,
-                          isCurrent && styles.currentEvoCard,
-                        ]}
-                        onPress={() => handleSelectEvolution(stage)}
-                        activeOpacity={isCurrent ? 1 : 0.7}
-                      >
-                        <Image
-                          source={{ uri: stage.imageUrl }}
-                          style={styles.evoImg}
-                        />
-
-                        <View style={styles.evoInfo}>
-                          <View style={styles.evoTopRow}>
-                            <Text style={styles.evoNumber}>{stageNumber}</Text>
-                            {isCurrent && (
-                              <Text style={styles.currentBadge}>Current</Text>
-                            )}
-                          </View>
-
-                          <Text style={styles.evoName}>{stage.name}</Text>
-                          <Text style={styles.evoTrigger}>
-                            {stage.triggerText}
-                          </Text>
-                        </View>
-
-                        {!isCurrent && (
-                          <Ionicons
-                            name="chevron-forward"
-                            size={18}
-                            color="#8e8e93"
-                          />
-                        )}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              ) : (
-                <Text style={styles.emptyText}>
-                  This Pokémon does not evolve in Generation I.
-                </Text>
-              )}
-            </View>
-          ) : (
-            /* Move List Tab */
-            <View style={styles.innerBox}>
-              <Text style={styles.sectionTitle}>Level-Up Moves</Text>
-              {loadingMoves ? (
-                <ActivityIndicator size="small" color="#ff3b30" />
-              ) : moves.length > 0 ? (
-                <View style={styles.moveList}>
-                  {moves.map((move) => (
-                    <View
-                      key={`${move.name}-${move.level}`}
-                      style={styles.moveRowBox}
-                    >
-                      <Text style={styles.moveName}>{move.name}</Text>
-                      <Text style={styles.moveLevelBadge}>
-                        Lv. {move.level}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              ) : (
-                <Text style={styles.emptyText}>No move data available.</Text>
-              )}
-            </View>
+            ),
           )}
         </View>
       </View>
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    padding: 16,
+    gap: 14,
+    paddingBottom: 32,
+  },
+  centered: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  headerRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  idText: {
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  nameText: {
+    fontSize: 24,
+    fontWeight: "700",
+    textTransform: "capitalize",
+  },
+  actionRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  actionBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  actionText: {
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  card: {
+    borderRadius: 12,
+    padding: 14,
+    borderWidth: 1,
+    gap: 8,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  bodyText: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  overviewGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 10,
+  },
+  overviewBox: {
+    width: "48%",
+    aspectRatio: 1.2,
+    borderRadius: 10,
+    borderWidth: 1,
+    padding: 10,
+    justifyContent: "center",
+    gap: 4,
+  },
+  boxLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  boxValue: {
+    fontSize: 14,
+    fontWeight: "700",
+    textTransform: "capitalize",
+  },
+  statRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: 2,
+  },
+  statName: {
+    fontSize: 13,
+    textTransform: "capitalize",
+  },
+  statValue: {
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  evolutionRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  evolutionItem: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+});
