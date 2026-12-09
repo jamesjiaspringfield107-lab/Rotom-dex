@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useAudioPlayer } from "expo-audio";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -236,25 +237,58 @@ export default function PokemonDetailScreen() {
         <Text style={styles.PokemonName}>{pokemon.name}</Text>
 
         <View style={styles.IconRow}>
+          {/* Collection Button: Filled amber bookmark when saved, outline when unsaved */}
           <TouchableOpacity
-            style={styles.actionBtn}
+            style={[
+              styles.actionBtn,
+              isInCollection && {
+                backgroundColor: "#fff8eb",
+                borderColor: "#e88903",
+              },
+            ]}
             onPress={handleToggleCollection}
           >
-            <Text style={styles.actionLabel}>
+            <Ionicons
+              name={isInCollection ? "bookmark" : "bookmark-outline"}
+              size={16}
+              color={isInCollection ? "#e88903" : "#636366"}
+            />
+            <Text
+              style={[
+                styles.actionLabel,
+                isInCollection && { color: "#e88903" },
+              ]}
+            >
               {isInCollection ? "Collected" : "Collection"}
             </Text>
           </TouchableOpacity>
 
+          {/* Favorite Button: Filled red heart when saved, outline when unsaved */}
           <TouchableOpacity
-            style={styles.actionBtn}
+            style={[
+              styles.actionBtn,
+              isFavorite && {
+                backgroundColor: "#fff5f5",
+                borderColor: "#ff3b30",
+              },
+            ]}
             onPress={handleToggleFavorite}
           >
-            <Text style={styles.actionLabel}>
+            <Ionicons
+              name={isFavorite ? "heart" : "heart-outline"}
+              size={16}
+              color={isFavorite ? "#ff3b30" : "#636366"}
+            />
+            <Text
+              style={[styles.actionLabel, isFavorite && { color: "#ff3b30" }]}
+            >
               {isFavorite ? "Favorited" : "Favorite"}
             </Text>
           </TouchableOpacity>
 
+          {/* Cry Button */}
           <TouchableOpacity style={styles.actionBtn} onPress={handlePlayCry}>
+            <Ionicons name="volume-high-outline" size={16} color="#1c1c1e" />
             <Text style={styles.actionLabel}>Cry</Text>
           </TouchableOpacity>
         </View>
