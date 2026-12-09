@@ -20,8 +20,13 @@ import {
   getPokemonLevelUpMoves,
   getPokemonStats,
 } from "../service/pokemonAPI";
-// Favorites storage helpers
-import { isPokemonFavorited, toggleFavoritePokemon } from "../service/storage";
+// Favorites and Collection storage helpers
+import {
+  isPokemonFavorited,
+  isPokemonInCollection,
+  toggleCollectionPokemon,
+  toggleFavoritePokemon,
+} from "../service/storage";
 import { styles } from "../styles/pokemonDetail.styles";
 import {
   AbilityItem,
@@ -75,10 +80,11 @@ export default function PokemonDetailWIPScreen() {
   const [moves, setMoves] = useState<MoveItem[]>([]);
   const [loadingMoves, setLoadingMoves] = useState<boolean>(true);
 
-  // Tracks whether this Pokémon is currently saved in favorites
+  // Tracks whether this Pokémon is saved in Favorites or Collection
   const [isFavorited, setIsFavorited] = useState<boolean>(false);
+  const [isCollected, setIsCollected] = useState<boolean>(false);
 
-  // Fetches detail data and favorite status whenever the Pokémon ID changes
+  // Fetches detail data and saved states whenever the Pokémon ID changes
   useEffect(() => {
     const fetchDetails = async () => {
       if (!id) {
@@ -89,13 +95,18 @@ export default function PokemonDetailWIPScreen() {
         setLoadingEvolutions(false);
         setLoadingMoves(false);
         setIsFavorited(false);
+        setIsCollected(false);
         setCryUrl(null);
         return;
       }
 
-      // Check saved favorite status for this Pokémon
-      const favStatus = await isPokemonFavorited(Number(id));
+      const numericId = Number(id);
+
+      // Check saved Favorite and Collection statuses
+      const favStatus = await isPokemonFavorited(numericId);
+      const colStatus = await isPokemonInCollection(numericId);
       setIsFavorited(favStatus);
+      setIsCollected(colStatus);
 
       setLoadingAbilities(true);
       const abilityResult = await getPokemonAbilities(id);
@@ -134,14 +145,6 @@ export default function PokemonDetailWIPScreen() {
     fetchDetails();
   }, [id]);
 
-  // Shows WIP alert for features still in development (such as Collection)
-  const wipAlrt = (Actionname: string) => {
-    Alert.alert(
-      `The ${Actionname} is WIP`,
-      `This ${Actionname} is still in development`,
-    );
-  };
-
   // Toggles this Pokémon in AsyncStorage favorites and updates button state
   const handleToggleFavorite = async () => {
     if (!id) {
@@ -160,6 +163,26 @@ export default function PokemonDetailWIPScreen() {
     });
 
     setIsFavorited(saved);
+  };
+
+  // Toggles this Pokémon in AsyncStorage collection and updates button state
+  const handleToggleCollection = async () => {
+    if (!id) {
+      return;
+    }
+
+    const numericId = Number(id);
+    const resolvedImage =
+      imageUrl ||
+      `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${numericId}.png`;
+
+    const saved = await toggleCollectionPokemon({
+      id: numericId,
+      name: name || `Pokemon #${numericId}`,
+      imageUrl: resolvedImage,
+    });
+
+    setIsCollected(saved);
   };
 
   // Plays the Pokémon cry audio using expo-audio
@@ -228,7 +251,7 @@ export default function PokemonDetailWIPScreen() {
           <Text style={styles.PokemonName}>Unknown Pokemon</Text>
         )}
 
-        {/* Action buttons: Favorite (persisted), Collection (WIP), and Cry */}
+        {/* Action buttons: Favorite, Collection, and Cry */}
         <View style={styles.IconRow}>
           <TouchableOpacity
             style={styles.actionBtn}
@@ -246,10 +269,16 @@ export default function PokemonDetailWIPScreen() {
 
           <TouchableOpacity
             style={styles.actionBtn}
-            onPress={() => wipAlrt("Collection")}
+            onPress={handleToggleCollection}
           >
-            <Ionicons name="albums-outline" size={18} color="#e88903" />
-            <Text style={styles.actionLabel}>Collection</Text>
+            <Ionicons
+              name={isCollected ? "albums" : "albums-outline"}
+              size={18}
+              color="#e88903"
+            />
+            <Text style={styles.actionLabel}>
+              {isCollected ? "Collected" : "Collection"}
+            </Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.actionBtn} onPress={handlePlayCry}>
