@@ -1,6 +1,6 @@
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
 import {
-  Alert,
   Image,
   ScrollView,
   StyleSheet,
@@ -8,6 +8,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { getCollection } from "../../service/storage";
+import { getTeam, MAX_TEAM_SLOTS } from "../../service/teamstorage";
 
 const POKEMON_TYPES = [
   { name: "Fire", color: "#ff9c54" },
@@ -20,8 +22,92 @@ const POKEMON_TYPES = [
   { name: "Fairy", color: "#ec8fe6" },
 ];
 
+interface PotdItem {
+  id: number;
+  name: string;
+  imageUrl: string;
+}
+
+const getDailyPokemonId = (): number => {
+  const today = new Date();
+  const seed =
+    today.getFullYear() * 10000 +
+    (today.getMonth() + 1) * 100 +
+    today.getDate();
+  return (seed % 151) + 1;
+};
+
+const getArtworkUrl = (id: number): string =>
+  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+
 export default function PokedexHomeScreen() {
   const router = useRouter();
+
+  const dailyId = useMemo(() => getDailyPokemonId(), []);
+  const [potd, setPotd] = useState<PotdItem>({
+    id: dailyId,
+    name: dailyId === 1 ? "bulbasaur" : `pokemon #${dailyId}`,
+    imageUrl: getArtworkUrl(dailyId),
+  });
+  const [potdTypes, setPotdTypes] = useState<string>(
+    dailyId === 1 ? "Grass / Poison" : "Kanto Entry",
+  );
+
+  const [teamCount, setTeamCount] = useState<number>(0);
+  const [caughtCount, setCaughtCount] = useState<number>(0);
+
+  // Fetch Pokémon of the Day details once per day
+  useFocusEffect(
+    useCallback(() => {
+      let isActive = true;
+
+      const loadDashboardData = async () => {
+        const [teamSlots, collectionList] = await Promise.all([
+          getTeam(),
+          getCollection(),
+        ]);
+
+        if (isActive) {
+          setTeamCount(teamSlots.filter(Boolean).length);
+          setCaughtCount(collectionList.length);
+        }
+
+        try {
+          const res = await fetch(
+            `https://pokeapi.co/api/v2/pokemon/${dailyId}`,
+          );
+          if (!res.ok) return;
+          const data = await res.json();
+
+          if (isActive) {
+            setPotd({
+              id: data.id,
+              name: data.name,
+              imageUrl: getArtworkUrl(data.id),
+            });
+            const formattedTypes = (data.types ?? [])
+              .map((entry: { type: { name: string } }) =>
+                entry.type.name.replace(/^./, (c: string) => c.toUpperCase()),
+              )
+              .join(" / ");
+            if (formattedTypes) {
+              setPotdTypes(formattedTypes);
+            }
+          }
+        } catch {
+          // Keep fallback PotD data if offline
+        }
+      };
+
+      loadDashboardData();
+      return () => {
+        isActive = false;
+      };
+    }, [dailyId]),
+  );
+
+  const formattedDexNumber = `#${String(potd.id).padStart(3, "0")}`;
+  const displayPotdName = potd.name.replace(/\b\w/g, (c) => c.toUpperCase());
 
   return (
     <ScrollView
@@ -40,7 +126,7 @@ export default function PokedexHomeScreen() {
         </View>
         <Image
           source={{
-            uri: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/479.png",
+            uri: getArtworkUrl(479),
           }}
           style={styles.rotomImage}
           resizeMode="contain"
@@ -55,26 +141,28 @@ export default function PokedexHomeScreen() {
           router.push({
             pathname: "/[id]",
             params: {
-              id: "1",
-              name: "Bulbasaur",
-              imageUrl:
-                "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png",
+              id: String(potd.id),
+              name: potd.name,
+              imageUrl: potd.imageUrl,
             },
           })
         }
       >
         <View style={styles.potdInfo}>
           <Text style={styles.potdTag}>Pokémon of the Day</Text>
-          <Text style={styles.potdName}>Bulbasaur #001</Text>
+          <Text style={styles.potdName}>
+            {displayPotdName} {formattedDexNumber}
+          </Text>
           <View style={styles.potdTypeBadge}>
-            <Text style={styles.potdTypeText}>Grass / Poison</Text>
+            <Text style={styles.potdTypeText}>{potdTypes}</Text>
           </View>
         </View>
         <Image
           source={{
-            uri: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png",
+            uri: potd.imageUrl,
           }}
           style={styles.potdImage}
+          resizeMode="contain"
         />
       </TouchableOpacity>
 
@@ -86,10 +174,10 @@ export default function PokedexHomeScreen() {
             key={type.name}
             style={[styles.typePill, { backgroundColor: type.color }]}
             onPress={() =>
-              Alert.alert(
-                `${type.name} Type`,
-                `Filtering Poképedia by ${type.name} type is coming soon!`,
-              )
+              router.push({
+                pathname: "/(tabs)/pokepedia",
+                params: { type: type.name.toLowerCase() },
+              })
             }
           >
             <Text style={styles.typePillText}>{type.name}</Text>
@@ -105,13 +193,15 @@ export default function PokedexHomeScreen() {
         </View>
         <View style={styles.statDivider} />
         <View style={styles.statItem}>
-          <Text style={styles.statNumber}>Online</Text>
-          <Text style={styles.statLabel}>PokéAPI Sync</Text>
+          <Text style={styles.statNumber}>
+            {teamCount}/{MAX_TEAM_SLOTS}
+          </Text>
+          <Text style={styles.statLabel}>Team Slots</Text>
         </View>
         <View style={styles.statDivider} />
         <View style={styles.statItem}>
-          <Text style={styles.statNumber}>v3.1</Text>
-          <Text style={styles.statLabel}>Rotom OS</Text>
+          <Text style={styles.statNumber}>{caughtCount}</Text>
+          <Text style={styles.statLabel}>Collected</Text>
         </View>
       </View>
     </ScrollView>
@@ -245,7 +335,6 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     letterSpacing: 0.3,
   },
-
   statsCard: {
     flexDirection: "row",
     backgroundColor: "#f2f2f7",
