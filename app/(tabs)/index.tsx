@@ -11,17 +11,6 @@ import {
 import { getCollection } from "../../service/storage";
 import { getTeam, MAX_TEAM_SLOTS } from "../../service/teamstorage";
 
-const POKEMON_TYPES = [
-  { name: "Fire", color: "#ff9c54" },
-  { name: "Water", color: "#4d90d5" },
-  { name: "Grass", color: "#63bc5d" },
-  { name: "Electric", color: "#f3d23b" },
-  { name: "Psychic", color: "#f97176" },
-  { name: "Ghost", color: "#5269ac" },
-  { name: "Dragon", color: "#0a6dc4" },
-  { name: "Fairy", color: "#ec8fe6" },
-];
-
 interface PotdItem {
   id: number;
   name: string;
@@ -56,7 +45,6 @@ export default function PokedexHomeScreen() {
   const [teamCount, setTeamCount] = useState<number>(0);
   const [caughtCount, setCaughtCount] = useState<number>(0);
 
-  // Fetch Pokémon of the Day details once per day
   useFocusEffect(
     useCallback(() => {
       let isActive = true;
@@ -105,6 +93,17 @@ export default function PokedexHomeScreen() {
       };
     }, [dailyId]),
   );
+
+  const handleRandomPokemon = () => {
+    const randomId = Math.floor(Math.random() * 151) + 1;
+    router.push({
+      pathname: "/[id]",
+      params: {
+        id: String(randomId),
+        imageUrl: getArtworkUrl(randomId),
+      },
+    });
+  };
 
   const formattedDexNumber = `#${String(potd.id).padStart(3, "0")}`;
   const displayPotdName = potd.name.replace(/\b\w/g, (c) => c.toUpperCase());
@@ -166,24 +165,29 @@ export default function PokedexHomeScreen() {
         />
       </TouchableOpacity>
 
-      {/* 3. Explore by Type */}
-      <Text style={styles.sectionTitle}>Explore by Type</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {POKEMON_TYPES.map((type) => (
-          <TouchableOpacity
-            key={type.name}
-            style={[styles.typePill, { backgroundColor: type.color }]}
-            onPress={() =>
-              router.push({
-                pathname: "/(tabs)/pokepedia",
-                params: { type: type.name.toLowerCase() },
-              })
-            }
-          >
-            <Text style={styles.typePillText}>{type.name}</Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+      {/* 3. Quick Actions */}
+      <Text style={styles.sectionTitle}>Quick Actions</Text>
+      <View style={styles.quickActionsRow}>
+        <TouchableOpacity
+          style={[styles.actionCard, styles.teamActionCard]}
+          activeOpacity={0.85}
+          onPress={() => router.push("/(tabs)/team")}
+        >
+          <Text style={styles.actionTitle}>Active Team</Text>
+          <Text style={styles.actionSubtitle}>
+            Manage {teamCount}/{MAX_TEAM_SLOTS} slots
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.actionCard, styles.randomActionCard]}
+          activeOpacity={0.85}
+          onPress={handleRandomPokemon}
+        >
+          <Text style={styles.actionTitle}>Random Entry</Text>
+          <Text style={styles.actionSubtitle}>Roll Kanto #001–#151</Text>
+        </TouchableOpacity>
+      </View>
 
       {/* 4. Pokédex Quick Stats Bar */}
       <View style={styles.statsCard}>
@@ -318,22 +322,35 @@ const styles = StyleSheet.create({
     marginTop: 24,
     marginBottom: 12,
   },
-  typePill: {
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 20,
-    marginRight: 10,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 3,
-    elevation: 2,
+  quickActionsRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 12,
   },
-  typePillText: {
-    color: "#ffffff",
-    fontSize: 13,
+  actionCard: {
+    flex: 1,
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+  },
+  teamActionCard: {
+    backgroundColor: "#eef6ff",
+    borderColor: "#bfdbfe",
+  },
+  randomActionCard: {
+    backgroundColor: "#fff7ed",
+    borderColor: "#fed7aa",
+  },
+  actionTitle: {
+    fontSize: 15,
     fontWeight: "bold",
-    letterSpacing: 0.3,
+    color: "#1c1c1e",
+  },
+  actionSubtitle: {
+    fontSize: 12,
+    color: "#6e6e73",
+    marginTop: 4,
+    fontWeight: "500",
   },
   statsCard: {
     flexDirection: "row",
