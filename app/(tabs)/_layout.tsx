@@ -1,14 +1,10 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { Alert, StyleSheet, TouchableOpacity, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function Layout() {
   const insets = useSafeAreaInsets();
-
-  const handleWipAlert = (featureName: string) => {
-    Alert.alert("Work in Progress", `${featureName} button is still in WIP!`);
-  };
 
   return (
     <Tabs
@@ -62,23 +58,6 @@ export default function Layout() {
               size={26}
               color={color as string}
             />
-          ),
-          headerRight: () => (
-            <View style={styles.pokedexHeaderRight}>
-              <TouchableOpacity
-                style={styles.headerButton}
-                onPress={() => handleWipAlert("Grid View - List View Toggle")}
-              >
-                <Ionicons name="grid-outline" size={20} color="#000000" />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.headerButton}
-                onPress={() => handleWipAlert("Filter Options")}
-              >
-                <Ionicons name="filter-outline" size={20} color="#000000" />
-              </TouchableOpacity>
-            </View>
           ),
         }}
       />
