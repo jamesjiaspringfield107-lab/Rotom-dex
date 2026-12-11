@@ -105,7 +105,7 @@ export default function MoreScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* SETTINGS MODAL: Pokémon Cries & Clear Data */}
+      {/* SETTINGS MODAL: Enable Auto-Cry & Clear Data */}
       <Modal
         visible={isSettingsModalVisible}
         transparent
@@ -131,7 +131,7 @@ export default function MoreScreen() {
                   color="#333333"
                   style={styles.icon}
                 />
-                <Text style={styles.buttonText}>Pokémon Cries</Text>
+                <Text style={styles.buttonText}>Enable Auto-Cry</Text>
               </View>
               <Switch
                 value={settings.criesEnabled}

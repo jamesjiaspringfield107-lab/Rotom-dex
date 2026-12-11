@@ -18,6 +18,7 @@ import {
   getPokemonGlobalDescription,
   getPokemonStats,
 } from "../service/pokemonAPI";
+import { getSettings } from "../service/settingsStorage";
 import {
   getCollection,
   getFavorites,
@@ -188,6 +189,23 @@ export default function PokemonDetailScreen() {
     cryPlayer.seekTo(0);
     cryPlayer.play();
   }
+
+  // 8. Auto-play Pokemon cry when loaded if Enable Auto-Cry is enabled in Settings
+  useEffect(() => {
+    if (!pokemon?.cryUrl || !cryPlayer) return;
+
+    let isActive = true;
+    getSettings().then((loaded) => {
+      if (isActive && loaded.criesEnabled) {
+        cryPlayer.seekTo(0);
+        cryPlayer.play();
+      }
+    });
+
+    return () => {
+      isActive = false;
+    };
+  }, [pokemon?.cryUrl, cryPlayer]);
 
   if (loading) {
     return (
