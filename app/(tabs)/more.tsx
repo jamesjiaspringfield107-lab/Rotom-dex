@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   Alert,
+  Modal,
   ScrollView,
   StyleSheet,
   Switch,
@@ -23,6 +24,8 @@ export default function MoreScreen() {
     theme: "light",
     criesEnabled: true,
   });
+  const [isSettingsModalVisible, setIsSettingsModalVisible] =
+    useState<boolean>(false);
 
   useEffect(() => {
     let isActive = true;
@@ -33,12 +36,6 @@ export default function MoreScreen() {
       isActive = false;
     };
   }, []);
-
-  const handleToggleTheme = async (isDark: boolean) => {
-    const nextTheme = isDark ? "dark" : "light";
-    const updated = await saveSettings({ theme: nextTheme });
-    setSettings(updated);
-  };
 
   const handleToggleCries = async (enabled: boolean) => {
     const updated = await saveSettings({ criesEnabled: enabled });
@@ -63,109 +60,101 @@ export default function MoreScreen() {
     );
   };
 
-  const isDark = settings.theme === "dark";
-
   return (
     <ScrollView
-      style={[styles.container, isDark && styles.containerDark]}
+      style={styles.container}
       contentContainerStyle={styles.scrollContent}
     >
-      {/* ========================================== */}
-      {/* GENERAL CARD                               */}
-      {/* ========================================== */}
-      <View style={[styles.card, isDark && styles.cardDark]}>
+      <View style={styles.grayCard}>
         <View style={styles.titleBadge}>
-          <Text style={[styles.cardHeader, isDark && styles.textDark]}>
-            General
-          </Text>
+          <Text style={styles.cardHeader}>General</Text>
         </View>
 
+        {/* 1. Settings Button */}
         <TouchableOpacity
-          style={[styles.rowButton, isDark && styles.rowButtonDark]}
+          style={styles.button}
+          onPress={() => setIsSettingsModalVisible(true)}
+        >
+          <View style={styles.buttonContent}>
+            <Ionicons
+              name="settings-outline"
+              size={20}
+              color="#333333"
+              style={styles.icon}
+            />
+            <Text style={styles.buttonText}>Settings</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#8e8e93" />
+        </TouchableOpacity>
+
+        {/* 2. About Button */}
+        <TouchableOpacity
+          style={styles.button}
           onPress={() => router.push("/about")}
         >
-          <View style={styles.rowLeft}>
+          <View style={styles.buttonContent}>
             <Ionicons
               name="information-circle-outline"
               size={20}
-              color={isDark ? "#f2f2f7" : "#333333"}
+              color="#333333"
               style={styles.icon}
             />
-            <Text style={[styles.rowText, isDark && styles.textDark]}>
-              About
-            </Text>
+            <Text style={styles.buttonText}>About</Text>
           </View>
-          <Ionicons
-            name="chevron-forward"
-            size={18}
-            color={isDark ? "#a1a1aa" : "#8e8e93"}
-          />
+          <Ionicons name="chevron-forward" size={18} color="#8e8e93" />
         </TouchableOpacity>
       </View>
 
-      {/* ========================================== */}
-      {/* PREFERENCES & DATA CARD                    */}
-      {/* ========================================== */}
-      <View style={[styles.card, isDark && styles.cardDark]}>
-        <View style={styles.titleBadge}>
-          <Text style={[styles.cardHeader, isDark && styles.textDark]}>
-            Preferences & Data
-          </Text>
-        </View>
+      {/* SETTINGS MODAL: Pokémon Cries & Clear Data */}
+      <Modal
+        visible={isSettingsModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsSettingsModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Settings</Text>
+              <TouchableOpacity
+                onPress={() => setIsSettingsModalVisible(false)}
+              >
+                <Ionicons name="close" size={24} color="#333333" />
+              </TouchableOpacity>
+            </View>
 
-        {/* Theme Switch */}
-        <View style={[styles.rowButton, isDark && styles.rowButtonDark]}>
-          <View style={styles.rowLeft}>
-            <Ionicons
-              name={isDark ? "moon-outline" : "sunny-outline"}
-              size={20}
-              color={isDark ? "#f2f2f7" : "#333333"}
-              style={styles.icon}
-            />
-            <Text style={[styles.rowText, isDark && styles.textDark]}>
-              Dark Mode
-            </Text>
-          </View>
-          <Switch value={isDark} onValueChange={handleToggleTheme} />
-        </View>
+            <View style={styles.button}>
+              <View style={styles.buttonContent}>
+                <Ionicons
+                  name="volume-high-outline"
+                  size={20}
+                  color="#333333"
+                  style={styles.icon}
+                />
+                <Text style={styles.buttonText}>Pokémon Cries</Text>
+              </View>
+              <Switch
+                value={settings.criesEnabled}
+                onValueChange={handleToggleCries}
+              />
+            </View>
 
-        {/* Audio / Cries Switch */}
-        <View style={[styles.rowButton, isDark && styles.rowButtonDark]}>
-          <View style={styles.rowLeft}>
-            <Ionicons
-              name="volume-high-outline"
-              size={20}
-              color={isDark ? "#f2f2f7" : "#333333"}
-              style={styles.icon}
-            />
-            <Text style={[styles.rowText, isDark && styles.textDark]}>
-              Pokémon Cries
-            </Text>
+            <TouchableOpacity style={styles.button} onPress={handleClearData}>
+              <View style={styles.buttonContent}>
+                <Ionicons
+                  name="trash-outline"
+                  size={20}
+                  color="#ff3b30"
+                  style={styles.icon}
+                />
+                <Text style={[styles.buttonText, styles.dangerText]}>
+                  Clear Saved Data
+                </Text>
+              </View>
+            </TouchableOpacity>
           </View>
-          <Switch
-            value={settings.criesEnabled}
-            onValueChange={handleToggleCries}
-          />
         </View>
-
-        {/* Clear Saved Data */}
-        <TouchableOpacity
-          style={[styles.rowButton, isDark && styles.rowButtonDark]}
-          onPress={handleClearData}
-        >
-          <View style={styles.rowLeft}>
-            <Ionicons
-              name="trash-outline"
-              size={20}
-              color="#ff3b30"
-              style={styles.icon}
-            />
-            <Text style={[styles.rowText, styles.dangerText]}>
-              Clear Saved Data
-            </Text>
-          </View>
-        </TouchableOpacity>
-      </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -174,63 +163,72 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#ffffff",
-  },
-  containerDark: {
-    backgroundColor: "#121214",
+    padding: 16,
   },
   scrollContent: {
-    padding: 16,
-    paddingBottom: 32,
+    paddingBottom: 30,
   },
-  card: {
+  grayCard: {
     backgroundColor: "#f2f2f7",
     borderRadius: 16,
     padding: 16,
-    marginTop: 16,
-  },
-  cardDark: {
-    backgroundColor: "#1e1e22",
+    marginTop: 20,
   },
   titleBadge: {
-    paddingHorizontal: 4,
-    paddingVertical: 4,
-    marginBottom: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    marginBottom: 12,
   },
   cardHeader: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: "bold",
     color: "#333333",
   },
-  rowButton: {
+  button: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     backgroundColor: "#fefeff",
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 10,
+    padding: 12,
+    borderRadius: 8,
     marginBottom: 8,
   },
-  rowButtonDark: {
-    backgroundColor: "#2a2a30",
-  },
-  rowLeft: {
+  buttonContent: {
     flexDirection: "row",
     alignItems: "center",
   },
   icon: {
     marginRight: 10,
   },
-  rowText: {
-    fontSize: 15,
+  buttonText: {
+    fontSize: 16,
     fontWeight: "500",
     color: "#000000",
-  },
-  textDark: {
-    color: "#f4f4f5",
   },
   dangerText: {
     color: "#ff3b30",
     fontWeight: "600",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "center",
+    padding: 20,
+  },
+  modalCard: {
+    backgroundColor: "#f2f2f7",
+    borderRadius: 16,
+    padding: 16,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 14,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#333333",
   },
 });
