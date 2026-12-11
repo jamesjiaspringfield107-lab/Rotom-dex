@@ -268,14 +268,14 @@ const styles = StyleSheet.create({
   },
   potdCard: {
     flexDirection: "row",
-    backgroundColor: "#e8f5e9",
+    backgroundColor: "#f4f4f6",
     borderRadius: 18,
     padding: 16,
     alignItems: "center",
     justifyContent: "space-between",
     marginTop: 20,
     borderWidth: 1,
-    borderColor: "#c8e6c9",
+    borderColor: "#e2e2e7",
     shadowColor: "#000000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   },
   potdTag: {
     fontSize: 11,
-    color: "#2e7d32",
+    color: "#6e6e73",
     fontWeight: "bold",
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -295,11 +295,11 @@ const styles = StyleSheet.create({
   potdName: {
     fontSize: 18,
     fontWeight: "bold",
-    color: "#1b5e20",
+    color: "#1c1c1e",
     marginTop: 4,
   },
   potdTypeBadge: {
-    backgroundColor: "#63bc5d",
+    backgroundColor: "#e5e5ea",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 10,
@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   potdTypeText: {
-    color: "#ffffff",
+    color: "#3a3a3c",
     fontSize: 11,
     fontWeight: "bold",
   },
