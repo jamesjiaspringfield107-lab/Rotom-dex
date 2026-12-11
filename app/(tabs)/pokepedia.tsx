@@ -114,15 +114,23 @@ export default function PokepediaScreen() {
         } as Href)
       }
     >
+      {!isListView && (
+        <Text style={styles.cardId}>
+          #{item.id.toString().padStart(3, "0")}
+        </Text>
+      )}
+
       <Image
         source={{ uri: item.imageUrl }}
         style={[styles.cardImage, isListView && styles.listImage]}
       />
 
       <View style={isListView ? styles.listBody : styles.gridBody}>
-        <Text style={[styles.cardId, isListView && styles.listId]}>
-          #{item.id.toString().padStart(3, "0")}
-        </Text>
+        {isListView && (
+          <Text style={[styles.cardId, styles.listId]}>
+            #{item.id.toString().padStart(3, "0")}
+          </Text>
+        )}
 
         <Text style={[styles.cardName, isListView && styles.listName]}>
           {item.name}
@@ -308,7 +316,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
   },
   cardId: {
-    alignSelf: "flex-end",
+    alignSelf: "flex-start",
     fontSize: 12,
     fontWeight: "bold",
     color: "#333333",
