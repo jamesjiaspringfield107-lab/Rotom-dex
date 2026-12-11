@@ -3,7 +3,10 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 export default function AboutScreen() {
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.scrollContent}
+    >
       <View style={styles.card}>
         <Ionicons
           name="information-circle"
@@ -27,6 +30,19 @@ export default function AboutScreen() {
 
         <Text style={styles.label}>GitHub / Username</Text>
         <Text style={styles.value}>jamesjiaspringfield107-lab</Text>
+
+        <View style={styles.divider} />
+
+        <Text style={styles.label}>Disclaimer</Text>
+        <Text style={styles.disclaimerText}>
+          Rotom-dex is an unofficial, fan-made mobile application developed
+          strictly for educational and non-commercial purposes. Pokémon, Rotom,
+          and all related character names, artwork, and audio cries are
+          trademarks and intellectual property of Nintendo, Creatures Inc., GAME
+          FREAK inc., and The Pokémon Company. All Pokédex data and media are
+          sourced via PokéAPI (pokeapi.co), and no copyright or trademark
+          infringement is intended.
+        </Text>
       </View>
     </ScrollView>
   );
@@ -37,6 +53,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#ffffff",
     padding: 16,
+  },
+  scrollContent: {
+    paddingBottom: 30,
   },
   card: {
     backgroundColor: "#f2f2f7",
@@ -75,5 +94,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: "#333333",
     fontWeight: "500",
+  },
+  disclaimerText: {
+    fontSize: 12,
+    color: "#666666",
+    textAlign: "justify",
+    lineHeight: 18,
+    marginTop: 6,
   },
 });
